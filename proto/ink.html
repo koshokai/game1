@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>晴雨保险行 · 画面样片</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #111116; color: #e9dcc0;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif; }
+  #wrap { position: relative; max-width: 520px; margin: 0 auto; }
+  canvas { display: block; width: 100%; }
+  .bar { display: flex; gap: 10px; justify-content: center; padding: 14px; }
+  .bar button { background: transparent; color: #e9dcc0; border: 1px solid #6b5a3a; padding: 8px 18px;
+    font: inherit; letter-spacing: .3em; cursor: pointer; }
+  .bar button.on { background: #e9dcc0; color: #1b1a20; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div class="bar">
+  <button data-k="day" class="on">晨</button>
+  <button data-k="dusk">暮</button>
+  <button data-k="rain">雨</button>
+</div>
+<script src="ink.js"></script>
+</body>
+</html>
