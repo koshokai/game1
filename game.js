@@ -88,41 +88,16 @@
 
   const SVGNS = "http://www.w3.org/2000/svg";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const GROUND = 256, SCALE = 1.25;
+  const GROUND = 256, SCALE = 1.08;
 
-  function spawn(key, x, boss) {
-    const g = document.createElementNS(SVGNS, "g");
-    g.innerHTML = A.personSVG(key);
-    const person = g.firstElementChild;
-    if (boss) person.classList.add("boss");
-    g.dataset.x = x;
-    g.setAttribute("transform", `translate(${x},${GROUND}) scale(${SCALE})`);
-    $("actors").appendChild(g);
-    return g;
+  // 角色：骨骼动画由 art.js 驱动
+  function spawn(key, x) {
+    const r = A.createRig(key).place(x, GROUND, SCALE);
+    $("actors").appendChild(r.g);
+    return r;
   }
-  function face(g, dir) {
-    const x = +g.dataset.x;
-    g.setAttribute("transform", `translate(${x},${GROUND}) scale(${SCALE * dir},${SCALE})`);
-    g.dataset.dir = dir;
-  }
-  function walkTo(g, x, ms) {
-    const from = +g.dataset.x, dir = x >= from ? 1 : -1;
-    const p = g.firstElementChild;
-    p.classList.remove("idle"); p.classList.add("walking");
-    return new Promise((res) => {
-      const t0 = performance.now();
-      const step = (t) => {
-        const k = Math.min(1, (t - t0) / ms);
-        const cur = from + (x - from) * k;
-        g.dataset.x = cur;
-        g.setAttribute("transform", `translate(${cur},${GROUND}) scale(${SCALE * dir},${SCALE})`);
-        if (k < 1) requestAnimationFrame(step);
-        else { p.classList.remove("walking"); p.classList.add("idle"); face(g, 1); res(); }
-      };
-      requestAnimationFrame(step);
-    });
-  }
-  function mood(g, m) { A.setMood(g.firstElementChild, m); }
+  function walkTo(r, x, ms) { return r.walkTo(x, ms); }
+  function mood(r, m) { r.setMood(m); }
 
   // 金币飞行
   function flyCoins(n, fromX, fromY, toX, toY) {
@@ -240,7 +215,7 @@
     updateDesk();
     const g = spawn(c.art, -40);
     S.custG = g;
-    await walkTo(g, 112, 1100);
+    await walkTo(g, 112, 1700);
     say("say-cust", `我是<b>${c.name}</b>，${c.need}。<br>要是下雨，请赔我 <b>${c.P}</b> 文。保费怎么算？`);
 
     let boss = null;
@@ -267,12 +242,13 @@
       push = Math.max(1, Math.round(fair * 0.8));
       line = `金库才 ${Math.round(S.cash)}？管他呢，<b>来者不拒</b>，便宜点也要卖！`;
     }
-    const g = spawn(b.art, 440, true);
+    const g = spawn(b.art, 440);
     S.bossG = g;
     S.custSay = $("say-cust").innerHTML;
     say("say-cust", "");
     A.Sound.boss();
-    await walkTo(g, 236, 700);
+    await walkTo(g, 236, 1300);
+    g.face(-1);
     say("say-boss", `<b>${b.name}</b>：${line}<small>他伸手把你的报价拨到了 ${push}。点他一下，让他走开。</small>`);
     animateSlider(push);
   }
@@ -281,7 +257,7 @@
     say("say-boss", "");
     if (S.custSay && $("btn-quote").disabled === false) say("say-cust", S.custSay);
     S.custSay = null;
-    if (S.bossG) { const g = S.bossG; S.bossG = null; await walkTo(g, 460, 600); g.remove(); }
+    if (S.bossG) { const g = S.bossG; S.bossG = null; await walkTo(g, 470, 1200); g.remove(); }
   }
 
   function animateSlider(target) {
@@ -356,7 +332,7 @@
     }
     await sleep(1100);
     say("say-cust", "");
-    await walkTo(g, -60, 900);
+    await walkTo(g, -60, 1500);
     g.remove();
     nextCustomer();
   }
@@ -370,7 +346,7 @@
     say("say-cust", "唉，那我去别家问问。");
     await sleep(900);
     say("say-cust", "");
-    await walkTo(g, -60, 900);
+    await walkTo(g, -60, 1500);
     g.remove();
     nextCustomer();
   }
@@ -585,8 +561,8 @@
   }
 
   // ================= 图鉴 =================
-  A.LOOKS.apprentice = { robe: "#4f7a68", trim: "#33544a", skin: "#efd2b4", hat: "cap", prop: "scroll" };
-  const portrait = (key) => `<svg viewBox="-40 -125 80 130">${A.personSVG(key)}</svg>`;
+  A.LOOKS.apprentice = { robe: "#4f7a68", trim: "#33544a", skin: "#efd2b4", hair: "#2b2420", pants: "#33363d", hat: "cap", prop: "scroll" };
+  const portrait = (key) => `<svg viewBox="-34 -142 70 148">${A.personSVG(key)}</svg>`;
   function openDex() {
     const items = Object.entries(BOSSES).map(([k, b]) => {
       const got = !!save.dex[k];
@@ -639,7 +615,8 @@
     while (true) {
       if (!$("screen-start").classList.contains("active")) { await sleep(800); continue; }
       const g = spawn(keys[i++ % keys.length], -40);
-      await walkTo(g, 440, 6000);
+      await sleep(50);
+      await walkTo(g, 440, 9000);
       g.remove();
       await sleep(600);
     }

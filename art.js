@@ -3,111 +3,267 @@
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
 
-  // ---------- 角色 ----------
-  // 所有角色都画在 0,0 为脚底中心的坐标里，高约 110
+  // ---------- 角色：3/4 侧身 + 骨骼动画 ----------
+  // 坐标：脚底中心为原点，面朝 +x，身高约 130
   const LOOKS = {
-    farmer:  { robe: "#5b7a8c", trim: "#3d5566", skin: "#e8c39e", hat: "straw", prop: "sheaf" },
-    bride:   { robe: "#b8392f", trim: "#7e211b", skin: "#f0cfae", hat: "veil", prop: "fan", skirt: true },
-    washer:  { robe: "#7d8f74", trim: "#56664f", skin: "#e5bf98", hat: "scarf", prop: "basket", skirt: true },
-    melon:   { robe: "#4f6d4a", trim: "#334a30", skin: "#d9ab80", hat: "towel", prop: "melon" },
-    opera:   { robe: "#6a4c7d", trim: "#47315a", skin: "#efcfb0", hat: "opera", prop: "fanOpen" },
-    kite:    { robe: "#3f7f88", trim: "#2b5a61", skin: "#ecc8a2", hat: "cap", prop: "kite" },
-    mason:   { robe: "#8a6a4f", trim: "#5e4733", skin: "#d6a27a", hat: "band", prop: "brick" },
-    scholar: { robe: "#3c4f6b", trim: "#27344a", skin: "#efd2b4", hat: "scholar", prop: "scroll" },
-    elder:   { robe: "#7a3b33", trim: "#4f2420", skin: "#e3bd97", hat: "elder", prop: "lantern" },
-    // 误区 Boss
-    gambler: { robe: "#2f2b3a", trim: "#c9a646", skin: "#e8c7a4", hat: "tophat", prop: "dice", boss: true },
-    tiny:    { robe: "#c9a0a8", trim: "#8f6770", skin: "#f1d3b8", hat: "bun", prop: "parasol", skirt: true, shades: true, boss: true },
-    allin:   { robe: "#8c6a1f", trim: "#5e4612", skin: "#e2b68c", hat: "melonhat", prop: "moneybag", fat: true, boss: true },
+    farmer:  { robe: "#5b7a8c", trim: "#3d5566", pants: "#3b3a40", skin: "#e2b892", hair: "#2b2420", hat: "straw", prop: "sheaf" },
+    bride:   { robe: "#b8392f", trim: "#e0b84f", skin: "#f0cfae", hair: "#1f1a17", hat: "veil", prop: "fan", long: true },
+    washer:  { robe: "#7d8f74", trim: "#4d5c47", skin: "#e2b892", hair: "#2b2420", hat: "scarf", prop: "basket", long: true },
+    melon:   { robe: "#4f6d4a", trim: "#334a30", pants: "#2f3a35", skin: "#d39f74", hair: "#221c18", hat: "towel", prop: "melon" },
+    opera:   { robe: "#6a4c7d", trim: "#c9a646", skin: "#efcfb0", hair: "#1f1a17", hat: "opera", prop: "fanOpen", long: true },
+    kite:    { robe: "#3f7f88", trim: "#2b5a61", pants: "#33363d", skin: "#ecc8a2", hair: "#2b2420", hat: "cap", prop: "kite" },
+    mason:   { robe: "#8a6a4f", trim: "#5e4733", pants: "#3d3530", skin: "#cf9b72", hair: "#221c18", hat: "band", prop: "brick" },
+    scholar: { robe: "#3c4f6b", trim: "#e8e1d2", skin: "#efd2b4", hair: "#1a1716", hat: "scholar", prop: "scroll", long: true },
+    elder:   { robe: "#7a3b33", trim: "#c9a646", skin: "#ddb28c", hair: "#d8d4cc", hat: "elder", prop: "lantern", long: true, beard: true },
+    gambler: { robe: "#2f2b3a", trim: "#c9a646", skin: "#e8c7a4", hair: "#1a1716", hat: "tophat", prop: "dice", long: true, boss: true, mustache: true },
+    tiny:    { robe: "#c9a0a8", trim: "#8f6770", skin: "#f1d3b8", hair: "#2b2420", hat: "bun", prop: "parasol", long: true, shades: true, boss: true },
+    allin:   { robe: "#8c6a1f", trim: "#5e4612", pants: "#3a2c12", skin: "#e2b68c", hair: "#221c18", hat: "melonhat", prop: "moneybag", fat: true, boss: true },
   };
 
-  function el(tag, attrs, parent) {
+  function mk(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(e);
     return e;
   }
+  function el(tag, attrs, parent) { return mk(tag, attrs, parent); }
+  const shade = (hex, f) => {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f))));
+    return `rgb(${c.join(",")})`;
+  };
 
-  function hatSVG(h, L) {
-    switch (h) {
-      case "straw": return `<path d="M-30 -84 L0 -104 L30 -84 Z" fill="#d8b56a" stroke="#a9873f" stroke-width="1.5"/><path d="M-12 -94 L12 -94" stroke="#a9873f" stroke-width="1"/>`;
-      case "veil": return `<path d="M-14 -96 Q0 -112 14 -96 L18 -60 Q0 -54 -18 -60 Z" fill="#c9443a" opacity=".92"/><circle cx="0" cy="-100" r="4" fill="#e5c25a"/>`;
-      case "scarf": return `<path d="M-14 -90 Q0 -106 14 -90 L15 -82 L-15 -82 Z" fill="#a6b59a"/>`;
-      case "towel": return `<rect x="-14" y="-96" width="28" height="6" rx="3" fill="#e8e1d2"/>`;
-      case "opera": return `<path d="M-15 -92 Q0 -112 15 -92 Z" fill="#c9a646"/><circle cx="0" cy="-104" r="3.5" fill="#b8392f"/><path d="M-15 -92 L-22 -80 M15 -92 L22 -80" stroke="#c9a646" stroke-width="2"/>`;
-      case "cap": return `<path d="M-13 -92 Q0 -104 13 -92 Z" fill="#2b5a61"/>`;
-      case "band": return `<rect x="-14" y="-94" width="28" height="4" fill="#b8392f"/>`;
-      case "scholar": return `<rect x="-11" y="-106" width="22" height="13" rx="2" fill="#1f2633"/><path d="M-11 -100 L-20 -96 M11 -100 L20 -96" stroke="#1f2633" stroke-width="3" stroke-linecap="round"/>`;
-      case "elder": return `<path d="M-13 -93 Q0 -108 13 -93 Z" fill="#2c2a2f"/><circle cx="0" cy="-104" r="3" fill="#b8392f"/>`;
-      case "tophat": return `<rect x="-11" y="-118" width="22" height="22" fill="#1c1a24"/><rect x="-18" y="-98" width="36" height="4" rx="2" fill="#1c1a24"/><rect x="-11" y="-102" width="22" height="4" fill="#c9a646"/>`;
-      case "bun": return `<circle cx="0" cy="-100" r="7" fill="#2b2420"/><path d="M-6 -104 L8 -110" stroke="#c9a646" stroke-width="2"/>`;
-      case "melonhat": return `<path d="M-14 -93 Q0 -110 14 -93 Z" fill="#3a2c12"/><rect x="-17" y="-95" width="34" height="3" rx="1.5" fill="#3a2c12"/>`;
+  // 头饰与头发（头部局部坐标：头心 0,0，半径 10.5，面朝 +x）
+  function hairAndHat(L) {
+    const H = L.hair;
+    const baseHair = `<path d="M-10.5 3 Q-12.5 -11 1 -11.8 Q10 -11.5 11 -4 Q5 -8.5 -1 -6.5 Q-5.5 -3 -6.5 5 Z" fill="${H}"/>`;
+    switch (L.hat) {
+      case "straw": return `<path d="M-6 -6 Q0 -10 8 -7" fill="${H}"/><path d="M-21 -3 L1 -20 L23 -4 Q1 -8 -21 -3 Z" fill="#d8b56a" stroke="#a9873f" stroke-width=".8"/><path d="M-9 -9.5 L12 -10" stroke="#a9873f" stroke-width="1"/>`;
+      case "veil": return `${baseHair}<path d="M-12 4 Q-14 -14 2 -13 Q11 -12.5 12 -5 L6 -6.5 Q-3 -6 -6 6 L-9 34 L-17 30 Z" fill="#a8302a" opacity=".95"/><circle cx="4" cy="-12" r="2.4" fill="#e0b84f"/><path d="M6 -10 L8 -3" stroke="#e0b84f" stroke-width="1"/>`;
+      case "scarf": return `<path d="M-11 4 Q-12 -13 2 -12.5 Q11 -12 11.5 -4 Q2 -8 -5 -4 Q-8 0 -8 5 Z" fill="#a6b59a"/><path d="M-11 2 L-16 9 L-12 10 Z" fill="#a6b59a"/>`;
+      case "towel": return `${baseHair}<path d="M-10 -5 Q1 -10 11 -5 L11 -2 Q1 -7 -10 -2 Z" fill="#e8e1d2"/>`;
+      case "opera": return `${baseHair}<path d="M-9 -7 Q0 -19 10 -8 Z" fill="#c9a646"/><circle cx="1" cy="-15" r="2.2" fill="#b8392f"/><path d="M-8 -8 Q-16 -14 -20 -6" stroke="#c9a646" stroke-width="1.5" fill="none"/>`;
+      case "cap": return `${baseHair}<path d="M-10 -4 Q-9 -14 3 -13.5 Q11 -12.5 11 -5 Z" fill="#2b5a61"/><path d="M9 -6 L17 -5 Q12 -3 9 -4 Z" fill="#2b5a61"/>`;
+      case "band": return `${baseHair}<path d="M-10.5 -4 Q1 -9 11 -4" stroke="#b8392f" stroke-width="2.4" fill="none"/><path d="M-10 -4 L-15 2" stroke="#b8392f" stroke-width="1.6"/>`;
+      case "scholar": return `${baseHair}<rect x="-8" y="-20" width="17" height="12" rx="1.5" fill="#1f2633"/><path d="M-8 -14 Q-16 -10 -18 -1" stroke="#1f2633" stroke-width="2.2" fill="none"/>`;
+      case "elder": return `<path d="M-10.5 3 Q-12 -6 -9 -8 L-6 4 Z" fill="${H}"/><path d="M-10 -5 Q-8 -14 2 -13.5 Q10 -13 10.5 -5 Z" fill="#2c2a2f"/><circle cx="1" cy="-14" r="1.8" fill="#b8392f"/>`;
+      case "tophat": return `${baseHair}<rect x="-8.5" y="-27" width="16" height="17" rx="1" fill="#1c1a24"/><path d="M-14 -10 Q0 -13 15 -10 L15 -8.5 Q0 -11 -14 -8.5 Z" fill="#1c1a24"/><rect x="-8.5" y="-13.5" width="16" height="3" fill="#c9a646"/>`;
+      case "bun": return `${baseHair}<circle cx="-9" cy="-8" r="5" fill="${H}"/><path d="M-14 -12 L-3 -4" stroke="#c9a646" stroke-width="1.2"/>`;
+      case "melonhat": return `${baseHair}<path d="M-10 -5 Q-9 -15 2 -14.5 Q11 -14 11 -5 Z" fill="#3a2c12"/><path d="M-13 -5 L14 -5" stroke="#3a2c12" stroke-width="2" stroke-linecap="round"/>`;
     }
-    return "";
+    return baseHair;
   }
-  function hairSVG(h) {
-    if (h === "straw" || h === "tophat" || h === "veil") return "";
-    return `<path d="M-13 -86 Q-14 -100 0 -100 Q14 -100 13 -86 Q8 -94 0 -93 Q-8 -94 -13 -86 Z" fill="#2b2420"/>`;
-  }
+
+  // 手里的道具（手心为原点；手臂自然下垂时 +y 向下）
   function propSVG(p) {
     switch (p) {
-      case "sheaf": return `<g transform="translate(22,-48)"><path d="M0 0 L-4 -30 M0 0 L0 -32 M0 0 L4 -30" stroke="#c9a646" stroke-width="2.5"/><rect x="-5" y="-8" width="10" height="4" fill="#8a6a2f"/></g>`;
-      case "fan": return `<path d="M20 -52 L34 -66 A18 18 0 0 1 36 -48 Z" fill="#e5c25a" opacity=".9"/>`;
-      case "basket": return `<g transform="translate(24,-40)"><path d="M-10 0 L10 0 L7 12 L-7 12 Z" fill="#a9873f"/><path d="M-10 0 Q0 -12 10 0" stroke="#7e6430" fill="none" stroke-width="2"/></g>`;
-      case "melon": return `<g transform="translate(24,-38)"><ellipse rx="11" ry="9" fill="#3f6b36"/><path d="M-8 -3 Q0 -6 8 -3 M-9 2 Q0 -1 9 2" stroke="#9cc17a" stroke-width="1.5" fill="none"/></g>`;
-      case "fanOpen": return `<path d="M22 -56 L40 -74 A24 24 0 0 1 44 -48 Z" fill="#e8dcc0" stroke="#6a4c7d" stroke-width="1.2"/>`;
-      case "kite": return `<g transform="translate(30,-92)"><path d="M0 -14 L10 0 L0 14 L-10 0 Z" fill="#b8392f"/><path d="M0 -14 L0 14 M-10 0 L10 0" stroke="#7e211b" stroke-width="1"/><path d="M0 14 Q-6 30 -10 46" stroke="#555" stroke-width="1" fill="none"/></g>`;
-      case "brick": return `<rect x="16" y="-50" width="18" height="10" fill="#a4553b" stroke="#6e3624"/>`;
-      case "scroll": return `<g transform="translate(22,-50) rotate(-20)"><rect x="-3" y="-14" width="6" height="28" fill="#e8dcc0"/><rect x="-5" y="-16" width="10" height="3" fill="#8a6a2f"/><rect x="-5" y="13" width="10" height="3" fill="#8a6a2f"/></g>`;
-      case "lantern": return `<g transform="translate(26,-56)"><path d="M0 -14 L0 -6" stroke="#333" stroke-width="1"/><ellipse cy="4" rx="9" ry="11" fill="#c9443a"/><rect x="-5" y="-7" width="10" height="3" fill="#c9a646"/><rect x="-5" y="14" width="10" height="3" fill="#c9a646"/></g>`;
-      case "dice": return `<g transform="translate(26,-54) rotate(14)"><rect x="-8" y="-8" width="16" height="16" rx="3" fill="#f4efe4" stroke="#2f2b3a"/><circle cx="-3.5" cy="-3.5" r="1.6" fill="#b8392f"/><circle cx="3.5" cy="3.5" r="1.6" fill="#2f2b3a"/><circle cx="0" cy="0" r="1.6" fill="#2f2b3a"/></g>`;
-      case "parasol": return `<g transform="translate(26,-70)"><path d="M-24 0 Q0 -26 24 0 Z" fill="#e7c9cf" stroke="#8f6770"/><path d="M0 -12 L0 30" stroke="#5c4a3a" stroke-width="2"/></g>`;
-      case "moneybag": return `<g transform="translate(30,-36)"><path d="M-10 -12 Q-16 8 0 10 Q16 8 10 -12 Z" fill="#c9a646"/><path d="M-6 -14 L6 -14" stroke="#7e6430" stroke-width="3"/><text x="0" y="3" font-size="10" text-anchor="middle" fill="#5e4612" font-weight="700">¥</text></g>`;
+      case "sheaf": return `<g transform="rotate(-160)"><path d="M0 -2 L-4 24 M0 -2 L0 27 M0 -2 L4 24 M0 -2 L-7 20 M0 -2 L7 20" stroke="#c9a646" stroke-width="1.8" stroke-linecap="round"/><rect x="-3.5" y="2" width="7" height="3" fill="#8a6a2f"/></g>`;
+      case "fan": return `<g transform="rotate(-140)"><path d="M0 0 L-6 16 A17 17 0 0 0 7 16 Z" fill="#e0b84f"/></g>`;
+      case "basket": return `<path d="M-6 0 Q0 -3 6 0" stroke="#7e6430" stroke-width="1.5" fill="none"/><path d="M-11 2 L11 2 L8 14 L-8 14 Z" fill="#a9873f" stroke="#7e6430" stroke-width=".8"/><path d="M-9 7 L9 7" stroke="#7e6430" stroke-width=".7"/>`;
+      case "melon": return `<ellipse cx="3" cy="5" rx="10" ry="8.5" fill="#3f6b36"/><path d="M-5 2 Q3 -1 11 2 M-6 7 Q3 4 12 7" stroke="#9cc17a" stroke-width="1.2" fill="none"/>`;
+      case "fanOpen": return `<g transform="rotate(-150)"><path d="M0 0 L-12 20 A23 23 0 0 0 12 20 Z" fill="#e8dcc0" stroke="#6a4c7d" stroke-width=".8"/><path d="M0 0 L-6 22 M0 0 L0 23 M0 0 L6 22" stroke="#6a4c7d" stroke-width=".5"/></g>`;
+      case "kite": return `<path d="M0 0 Q10 -30 20 -66" stroke="#555" stroke-width=".7" fill="none"/><g transform="translate(20,-74)"><path d="M0 -10 L8 0 L0 10 L-8 0 Z" fill="#b8392f"/><path d="M0 -10 L0 10 M-8 0 L8 0" stroke="#7e211b" stroke-width=".8"/></g>`;
+      case "brick": return `<rect x="-8" y="-3" width="16" height="9" fill="#a4553b" stroke="#6e3624" stroke-width=".8"/>`;
+      case "scroll": return `<g transform="rotate(-120)"><rect x="-2.5" y="-2" width="5" height="22" fill="#e8dcc0"/><rect x="-4" y="-3.5" width="8" height="2.5" fill="#8a6a2f"/><rect x="-4" y="19" width="8" height="2.5" fill="#8a6a2f"/></g>`;
+      case "lantern": return `<path d="M0 0 L0 8" stroke="#333" stroke-width=".8"/><ellipse cy="17" rx="7.5" ry="9" fill="#c9443a"/><rect x="-4" y="7" width="8" height="2.5" fill="#c9a646"/><rect x="-4" y="25" width="8" height="2.5" fill="#c9a646"/><path d="M0 27 L0 32" stroke="#c9a646"/>`;
+      case "dice": return `<g transform="translate(3,-2) rotate(14)"><rect x="-6" y="-6" width="12" height="12" rx="2.5" fill="#f4efe4" stroke="#2f2b3a" stroke-width=".8"/><circle cx="-2.5" cy="-2.5" r="1.2" fill="#b8392f"/><circle cx="2.5" cy="2.5" r="1.2" fill="#2f2b3a"/><circle cx="0" cy="0" r="1.2" fill="#2f2b3a"/></g>`;
+      case "parasol": return `<path d="M0 4 L0 -52" stroke="#5c4a3a" stroke-width="1.6"/><path d="M-26 -46 Q0 -72 26 -46 Q13 -50 0 -46 Q-13 -50 -26 -46 Z" fill="#e7c9cf" stroke="#8f6770" stroke-width=".8"/>`;
+      case "moneybag": return `<path d="M-2 0 L2 0" stroke="#7e6430" stroke-width="3"/><path d="M-8 2 Q-14 20 0 21 Q14 20 8 2 Z" fill="#c9a646" stroke="#8a6f22" stroke-width=".8"/><text x="0" y="16" font-size="9" text-anchor="middle" fill="#5e4612" font-weight="700">¥</text>`;
     }
     return "";
   }
+  // 拿着东西时手肘怎么弯（度）
+  const HOLD = { sheaf: -70, fan: -60, fanOpen: -75, kite: -50, brick: -85, scroll: -70, dice: -95, parasol: -110, melon: -95, basket: -15, lantern: -20, moneybag: -10 };
 
-  function personSVG(key) {
+  const RIGS = new Set();
+
+  function createRig(key) {
     const L = LOOKS[key];
-    const w = L.fat ? 24 : 17;
-    const skirt = L.skirt
-      ? `<path d="M-${w} -46 L-${w + 6} -6 L${w + 6} -6 L${w} -46 Z" fill="${L.robe}"/>`
-      : `<rect class="leg legL" x="-10" y="-30" width="8" height="28" rx="3" fill="#2c2a2f"/><rect class="leg legR" x="2" y="-30" width="8" height="28" rx="3" fill="#2c2a2f"/>`;
-    const shoes = `<rect x="-13" y="-5" width="11" height="5" rx="2.5" fill="#1f1d22"/><rect x="2" y="-5" width="11" height="5" rx="2.5" fill="#1f1d22"/>`;
-    const face = `
-      <g class="face">
-        <circle class="eye" cx="-4.5" cy="-84" r="1.6" fill="#2b2420"/><circle class="eye" cx="4.5" cy="-84" r="1.6" fill="#2b2420"/>
-        <path class="mouth" d="M-3.5 -77 Q0 -75 3.5 -77" stroke="#7a4a35" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-        <circle cx="-8" cy="-79" r="2.4" fill="#d98a7a" opacity=".35"/><circle cx="8" cy="-79" r="2.4" fill="#d98a7a" opacity=".35"/>
-        ${L.shades ? `<rect x="-10" y="-87" width="20" height="5" rx="2.5" fill="#222"/>` : ""}
-      </g>`;
-    return `
-      <g class="person" data-key="${key}">
-        <ellipse cx="0" cy="0" rx="${w + 6}" ry="4" fill="#000" opacity=".18"/>
-        <g class="body">
-          ${skirt}${shoes}
-          <path d="M-${w} -72 Q-${w + 2} -40 -${w - 2} -26 L${w - 2} -26 Q${w + 2} -40 ${w} -72 Q0 -78 -${w} -72 Z" fill="${L.robe}"/>
-          <path d="M-6 -74 L0 -60 L6 -74" stroke="${L.trim}" stroke-width="3" fill="none"/>
-          <rect x="-${w}" y="-46" width="${w * 2}" height="4" fill="${L.trim}"/>
-          <path class="arm" d="M-${w} -68 Q-${w + 8} -52 -${w + 3} -40" stroke="${L.robe}" stroke-width="9" fill="none" stroke-linecap="round"/>
-          <path class="arm armR" d="M${w} -68 Q${w + 9} -56 ${w + 6} -46" stroke="${L.robe}" stroke-width="9" fill="none" stroke-linecap="round"/>
-          <rect x="-4" y="-76" width="8" height="5" fill="${L.skin}"/>
-          <circle cx="0" cy="-85" r="13" fill="${L.skin}"/>
-          ${hairSVG(L.hat)}
-          ${face}
-          ${hatSVG(L.hat, L)}
-          ${propSVG(L.prop)}
-        </g>
-      </g>`;
+    const fat = L.fat ? 3 : 0;
+    const g = mk("g", { class: "person" + (L.boss ? " boss" : "") });
+    const flip = mk("g", {}, g);
+    mk("ellipse", { cx: 0, cy: 0, rx: 17 + fat, ry: 3.5, fill: "#000", opacity: 0.17 }, flip);
+    const bob = mk("g", {}, flip);
+    const robeDark = shade(L.robe, 0.78);
+
+    // 腿：髋 → 大腿 → 膝 → 小腿 → 脚
+    const legColor = L.long ? "#2c2a2f" : L.pants;
+    function leg(back) {
+      const hip = mk("g", { transform: "translate(0,-60)" }, bob);
+      const col = back ? shade(legColor, 0.8) : legColor;
+      mk("path", { d: "M-4.5 0 L4.5 0 L3.8 30 L-3.8 30 Z", fill: col }, hip);
+      const knee = mk("g", { transform: "translate(0,30)" }, hip);
+      mk("path", { d: "M-3.8 0 L3.8 0 L3.2 26 L-3.2 26 Z", fill: col }, knee);
+      mk("path", { d: "M-4 25 Q-4 30 0 30 L9 30 Q10 26 4 24 Z", fill: back ? "#151418" : "#1f1d22" }, knee);
+      return { hip, knee };
+    }
+    const legB = leg(true);
+
+    // 后臂
+    function arm(front) {
+      const sh = mk("g", { transform: `translate(${front ? 3 : -3},-94)` }, bob);
+      const c = front ? L.robe : robeDark;
+      mk("path", { d: `M-4.5 -1 Q-6 12 -4 22 L4 22 Q5.5 10 4.5 -1 Z`, fill: c }, sh);
+      const el = mk("g", { transform: "translate(0,21)" }, sh);
+      mk("path", { d: `M-4 0 L-6 18 Q0 21 6 18 L4 0 Z`, fill: c }, el);
+      mk("path", { d: `M-6 17 Q0 20.5 6 17`, stroke: L.trim, "stroke-width": 1.6, fill: "none" }, el);
+      const hand = mk("g", { transform: "translate(0,21)" }, el);
+      mk("circle", { r: 3.3, fill: front ? L.skin : shade(L.skin, 0.88) }, hand);
+      return { sh, el, hand };
+    }
+    const armB = arm(false);
+    const legF = leg(false);
+
+    // 身体（衣服）
+    const torso = mk("g", {}, bob);
+    const robe = mk("path", { fill: L.robe, stroke: shade(L.robe, 0.6), "stroke-width": 0.7 }, torso);
+    const robeShade = mk("path", { fill: "#000", opacity: 0.12 }, torso);
+    mk("path", { d: `M8 -98 Q2 -88 -6 -76`, stroke: L.trim, "stroke-width": 2.4, fill: "none", "stroke-linecap": "round" }, torso);
+    mk("path", { d: `M${-12 - fat} -66 Q0 -63 ${13 + fat} -66 L${13 + fat} -61 Q0 -58 ${-12 - fat} -61 Z`, fill: L.trim }, torso);
+    if (!L.long) mk("path", { d: `M-2 -61 L-5 -50`, stroke: L.trim, "stroke-width": 2, fill: "none" }, torso);
+
+    // 头
+    const neck = mk("rect", { x: -2, y: -104, width: 7, height: 8, fill: shade(L.skin, 0.9) }, bob);
+    const head = mk("g", { transform: "translate(2,-113)" }, bob);
+    const headInner = mk("g", {}, head);
+    mk("ellipse", { cx: -6.5, cy: 1, rx: 2.4, ry: 3.2, fill: shade(L.skin, 0.92) }, headInner); // 耳
+    mk("path", { d: "M-10.5 0 Q-10.5 -11 0 -11 Q10.5 -11 10.8 -1 Q11.2 3 12.2 5 Q11 6.5 10 7 Q8 11 1 11 Q-9.5 10.5 -10.5 0 Z", fill: L.skin }, headInner);
+    const eyes = mk("g", {}, headInner);
+    mk("ellipse", { cx: 3.2, cy: 0, rx: 1.1, ry: 1.5, fill: "#2b2420" }, eyes);
+    mk("ellipse", { cx: 8.2, cy: 0, rx: 1.0, ry: 1.4, fill: "#2b2420" }, eyes);
+    const brows = mk("g", {}, headInner);
+    const browA = mk("path", { d: "M1.4 -3.6 L5 -4.1", stroke: shade(L.hair, 1), "stroke-width": 1.1, "stroke-linecap": "round" }, brows);
+    const browB = mk("path", { d: "M7 -3.9 L9.6 -3.5", stroke: shade(L.hair, 1), "stroke-width": 1, "stroke-linecap": "round" }, brows);
+    const mouth = mk("path", { d: "M5 6.3 Q7 6.9 9 6.2", stroke: "#8a4f3a", "stroke-width": 1.1, fill: "none", "stroke-linecap": "round" }, headInner);
+    mk("ellipse", { cx: 3.5, cy: 4, rx: 2.4, ry: 1.3, fill: "#d98a7a", opacity: 0.22 }, headInner);
+    if (L.shades) mk("path", { d: "M1 -1.6 L10.5 -1.6 L10 1.6 L1.5 1.6 Z", fill: "#1d1c22" }, headInner);
+    if (L.beard) mk("path", { d: "M3 7 Q6 18 10 8 Q7 10 3 7 Z", fill: L.hair }, headInner);
+    if (L.mustache) mk("path", { d: "M4 4.8 Q7 3.6 10 4.8 Q7 5.6 4 4.8 Z", fill: L.hair }, headInner);
+    headInner.insertAdjacentHTML("beforeend", hairAndHat(L));
+
+    // 前臂（最后画，在身体前面）
+    const armF = arm(true);
+    armF.hand.insertAdjacentHTML("beforeend", propSVG(L.prop));
+    const holdBend = HOLD[L.prop] || -15;
+
+    const rig = {
+      key, g, L,
+      x: 0, y: 0, s: 1, dir: 1, shownDir: 1,
+      phase: 0, amp: 0, walk: null, react: null, t0: performance.now(),
+      nextBlink: performance.now() + 1500 + Math.random() * 2500, blinkUntil: 0,
+      mood: "calm",
+      place(x, y, s) { this.x = x; this.y = y; this.s = s; this.apply(); return this; },
+      apply() {
+        g.setAttribute("transform", `translate(${this.x.toFixed(2)},${this.y}) scale(${this.s})`);
+        flip.setAttribute("transform", `scale(${this.shownDir.toFixed(3)},1)`);
+      },
+      walkTo(x, ms) {
+        RIGS.add(this);
+        return new Promise((res) => {
+          const from = this.x;
+          this.dir = x >= from ? 1 : -1;
+          this.walk = { from, to: x, t0: performance.now(), ms, res };
+        });
+      },
+      face(d) { this.dir = d; },
+      setMood(m) {
+        this.mood = m;
+        const M = { calm: "M5 6.3 Q7 6.9 9 6.2", happy: "M4.6 5.6 Q7 8.6 9.6 5.4", angry: "M5 7.4 Q7 6 9 7.2", shock: "M6 6 Q7.2 4.6 8.4 6 Q7.2 8.6 6 6 Z" };
+        mouth.setAttribute("d", M[m] || M.calm);
+        mouth.setAttribute("fill", m === "shock" ? "#5a2e22" : "none");
+        if (m === "angry") { browA.setAttribute("d", "M1.4 -4.6 L5 -3.2"); browB.setAttribute("d", "M7 -3.2 L9.6 -4.3"); }
+        else if (m === "shock" || m === "happy") { browA.setAttribute("d", "M1.4 -5 L5 -5.4"); browB.setAttribute("d", "M7 -5.2 L9.6 -4.8"); }
+        else { browA.setAttribute("d", "M1.4 -3.6 L5 -4.1"); browB.setAttribute("d", "M7 -3.9 L9.6 -3.5"); }
+        this.react = { m, t0: performance.now() };
+        RIGS.add(this);
+      },
+      remove() { RIGS.delete(this); g.remove(); },
+      tick(t) {
+        // 行走：缓入缓出，步伐与位移同步，脚不打滑
+        let moving = false;
+        if (this.walk) {
+          const w = this.walk;
+          const k = Math.min(1, (t - w.t0) / w.ms);
+          const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          const nx = w.from + (w.to - w.from) * e;
+          this.phase += (Math.abs(nx - this.x) / 46) * Math.PI * 2;
+          this.x = nx;
+          moving = true;
+          if (k >= 1) { this.walk = null; w.res(); }
+        }
+        this.amp += ((moving ? 1 : 0) - this.amp) * 0.18;
+        if (!moving && this.amp < 0.02) { this.amp = 0; this.phase = 0; }
+        // 转身：快速压扁再展开
+        this.shownDir += (this.dir - this.shownDir) * 0.28;
+        if (Math.abs(this.dir - this.shownDir) < 0.01) this.shownDir = this.dir;
+
+        const A = this.amp, ph = this.phase, sp = Math.sin(ph), cp = Math.cos(ph);
+        const breath = Math.sin((t - this.t0) / 1700 * Math.PI * 2);
+        let bodyY = -2.2 * A * (1 - Math.abs(sp)) + (1 - A) * breath * 0.5;
+        let headRot = 0, lean = 0;
+        if (this.react) {
+          const k = (t - this.react.t0) / 1000;
+          if (this.react.m === "happy" && k < 0.9) headRot = 9 * Math.sin(k * Math.PI * 4) * (1 - k / 0.9);
+          if (this.react.m === "angry" && k < 1) { headRot = 7 * Math.sin(k * Math.PI * 8) * (1 - k); lean = -3 * Math.sin(Math.min(1, k * 3) * Math.PI / 2); }
+          if (this.react.m === "shock" && k < 0.5) bodyY -= 5 * Math.sin(k * 2 * Math.PI);
+          if (this.react.m === "angry" && k >= 1) lean = -3;
+        }
+        bob.setAttribute("transform", `translate(0,${bodyY.toFixed(2)}) rotate(${(lean + A * 2).toFixed(2)},0,-60)`);
+
+        const legSwing = 24 * A;
+        legF.hip.setAttribute("transform", `translate(0,-60) rotate(${(-legSwing * sp).toFixed(2)})`);
+        legB.hip.setAttribute("transform", `translate(0,-60) rotate(${(legSwing * sp).toFixed(2)})`);
+        legF.knee.setAttribute("transform", `translate(0,30) rotate(${(34 * A * Math.max(0, cp)).toFixed(2)})`);
+        legB.knee.setAttribute("transform", `translate(0,30) rotate(${(34 * A * Math.max(0, -cp)).toFixed(2)})`);
+
+        const armSwing = 22 * A;
+        const idleSway = (1 - A) * breath * 1.5;
+        armF.sh.setAttribute("transform", `translate(3,-94) rotate(${(armSwing * sp * (holdBend < -40 ? 0.35 : 1) - 6 + idleSway).toFixed(2)})`);
+        armF.el.setAttribute("transform", `translate(0,21) rotate(${(holdBend - 8 * A).toFixed(2)})`);
+        armF.hand.setAttribute("transform", `translate(0,21) rotate(${(-holdBend * 0.85).toFixed(2)})`);
+        armB.sh.setAttribute("transform", `translate(-3,-94) rotate(${(-armSwing * sp + 4 - idleSway).toFixed(2)})`);
+        armB.el.setAttribute("transform", `translate(0,21) rotate(${(-12 - 10 * A * Math.max(0, sp)).toFixed(2)})`);
+
+        // 长袍下摆随步子摆动
+        const sway = 3.2 * A * sp, f = fat;
+        const hem = L.long ? -5 : -46, hw = L.long ? 15 + f : 14 + f;
+        robe.setAttribute("d",
+          `M${-10 - f} -97 Q0 -101 ${11 + f} -97 Q${15 + f} -80 ${13 + f} -66 ` +
+          `L${hw + 1 + sway} ${hem} Q${sway} ${hem + 3} ${-hw + sway} ${hem} L${-12 - f} -66 Q${-14 - f} -82 ${-10 - f} -97 Z`);
+        robeShade.setAttribute("d", `M${-10 - f} -97 Q${-14 - f} -82 ${-12 - f} -66 L${-hw + sway} ${hem} L${-hw + 6 + sway} ${hem} L${-6 - f} -66 Q${-8 - f} -84 ${-6 - f} -97 Z`);
+
+        // 头：随步子轻点，表情反应
+        head.setAttribute("transform", `translate(2,-113) rotate(${(headRot + A * 1.5 * sp).toFixed(2)},0,8)`);
+        // 眨眼
+        if (t > this.nextBlink) { this.blinkUntil = t + 130; this.nextBlink = t + 2200 + Math.random() * 3000; }
+        const squint = this.mood === "happy" && this.react && t - this.react.t0 < 1400 ? 0.45 : 1;
+        eyes.setAttribute("transform", `translate(0,0) scale(1,${t < this.blinkUntil ? 0.12 : squint})`);
+        this.apply();
+      },
+    };
+    rig.setMood("calm");
+    rig.tick(performance.now());
+    RIGS.add(rig);
+    return rig;
   }
 
-  function setMood(g, mood) {
-    const m = g.querySelector(".mouth");
-    if (!m) return;
-    const d = { calm: "M-3.5 -77 Q0 -75 3.5 -77", happy: "M-4.5 -78 Q0 -73 4.5 -78", angry: "M-4 -75 Q0 -78 4 -75", shock: "M-2 -76 Q0 -79 2 -76 Q0 -73 -2 -76" }[mood];
-    m.setAttribute("d", d || "");
-    g.classList.toggle("angry", mood === "angry");
+  // 全局动画循环
+  (function loop() {
+    const t = performance.now();
+    RIGS.forEach((r) => {
+      if (r.g.isConnected) r.tick(t);
+      else if (r.walk) { const w = r.walk; r.walk = null; RIGS.delete(r); w.res(); }
+    });
+    requestAnimationFrame(loop);
+  })();
+
+  // 静态立绘（图鉴、分店用）
+  function personSVG(key) {
+    const r = createRig(key);
+    RIGS.delete(r);
+    return r.g.outerHTML;
   }
+  function setMood() {}
 
   // ---------- 场景 ----------
   function sceneSVG() {
@@ -310,5 +466,5 @@
     thunder() { const n = this.noise(1.6, 0.35, 220); if (n) n.g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.6); },
   };
 
-  window.Art = { LOOKS, personSVG, setMood, sceneSVG, setSky, coinStack, Rain, Sound, el };
+  window.Art = { LOOKS, createRig, personSVG, setMood, sceneSVG, setSky, coinStack, Rain, Sound, el };
 })();
