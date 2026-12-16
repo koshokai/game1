@@ -1,7 +1,7 @@
 // 晴雨保险行 —— 用概率给天气保险定价
 (function () {
   "use strict";
-  const A = window.Art;
+  const Sc = window.Scene, Snd = window.Sound;
 
   // ================= 规则（游戏的知识核心） =================
   const DAYS = 15;
@@ -79,56 +79,18 @@
 
   // ================= 舞台 =================
   const $ = (id) => document.getElementById(id);
-  $("scene-host").innerHTML = A.sceneSVG();
-  A.Rain.init($("rain"));
-  A.setSky(0.3, "day");
-  A.coinStack(START_CASH);
-  A.Sound.muted = !!save.muted;
-  $("btn-mute").textContent = A.Sound.muted ? "×" : "♪";
+  Sc.init($("scene"));
+  Sc.sky("day", 0.3, { fast: true });
+  Sc.coinStack(START_CASH);
+  Snd.muted = !!save.muted;
+  $("btn-mute").textContent = Snd.muted ? "×" : "♪";
 
-  const SVGNS = "http://www.w3.org/2000/svg";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const GROUND = 256, SCALE = 1.08;
-
-  // 角色：骨骼动画由 art.js 驱动
-  function spawn(key, x) {
-    const r = A.createRig(key).place(x, GROUND, SCALE);
-    $("actors").appendChild(r.g);
-    return r;
-  }
-  function walkTo(r, x, ms) { return r.walkTo(x, ms); }
-  function mood(r, m) { r.setMood(m); }
-
-  // 金币飞行
-  function flyCoins(n, fromX, fromY, toX, toY) {
-    const fx = $("fx");
-    for (let i = 0; i < n; i++) {
-      const c = document.createElementNS(SVGNS, "g");
-      c.innerHTML = `<ellipse rx="6" ry="6" fill="#d8b552" stroke="#8a6f22" stroke-width="1"/><rect x="-2" y="-2" width="4" height="4" fill="none" stroke="#8a6f22" stroke-width="1"/>`;
-      fx.appendChild(c);
-      const t0 = performance.now() + i * 70, dur = 600;
-      const sx = fromX + (Math.random() - 0.5) * 16, sy = fromY;
-      const step = (t) => {
-        const k = Math.max(0, Math.min(1, (t - t0) / dur));
-        const x = sx + (toX - sx) * k, y = sy + (toY - sy) * k - Math.sin(k * Math.PI) * 50;
-        c.setAttribute("transform", `translate(${x},${y}) scale(${1 - k * 0.3})`);
-        if (k < 1) requestAnimationFrame(step); else c.remove();
-      };
-      requestAnimationFrame(step);
-    }
-  }
-  function stampAnim() {
-    const s = $("stamp");
-    s.animate([{ transform: "translate(240px,236px)" }, { transform: "translate(240px,250px)" }], { duration: 180, easing: "ease-in" });
-    A.Sound.stamp();
-  }
-  function tween(el, attr, to, ms) {
-    const from = +el.getAttribute(attr) || 0, t0 = performance.now();
-    return new Promise((res) => {
-      const step = (t) => { const k = Math.min(1, (t - t0) / ms); el.setAttribute(attr, from + (to - from) * k); if (k < 1) requestAnimationFrame(step); else res(); };
-      requestAnimationFrame(step);
-    });
-  }
+  const SPOT = Sc.SPOT;
+  const MOOD = { happy: "bow", angry: "shake", shock: "shock" };
+  function mood(f, m) { return f.act(MOOD[m]); }
+  // 角色离场：走出画面后自动移除，不阻塞流程
+  function leave(f, side) { if (!f || f.dead) return; f.walkTo(side === "right" ? SPOT.right : SPOT.left).then(() => f.remove()); }
 
   function say(id, html) { const e = $(id); e.innerHTML = html; e.hidden = !html; if (html) { e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; } }
 
@@ -142,20 +104,21 @@
     $("stage").hidden = id === "screen-branch";
     $("stage").classList.toggle("short", id === "screen-end");
     window.scrollTo(0, 0);
-    A.Rain.resize();
+    Sc.resize();
   }
 
   // ================= 一季 =================
   let S = null;
 
   function newSeason() {
-    A.Sound.ensure();
+    Snd.ensure();
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     S = { rng: mulberry32(seed), day: 0, cash: START_CASH, weather: [], decisions: [], busy: false };
     $("hud-days").textContent = DAYS;
     $("hud-target").textContent = TARGET;
-    $("actors").innerHTML = "";
-    A.coinStack(S.cash);
+    Sc.clear();
+    Sc.coinStack(S.cash);
+    Sc.festival(false);
     show("screen-game");
     startDay();
   }
@@ -177,11 +140,9 @@
     S.bossToday = streak().len >= 3 ? "gambler" : null;
     S.bossFollowed = false;
     S.lastBossKey = null;
-    $("night").setAttribute("opacity", 0);
-    $("puddles").setAttribute("opacity", S.weather[S.weather.length - 1] ? 0.8 : 0);
-    $("festival").setAttribute("opacity", BIG_DAYS.includes(S.day) ? 1 : 0);
-    A.Rain.stop(); A.Sound.rain(false);
-    A.setSky(S.p, "day");
+    Sc.festival(BIG_DAYS.includes(S.day));
+    Snd.rain(false);
+    Sc.sky("day", S.p, { rate: 1.2 });
     renderHud();
     $("forecast").textContent = Math.round(S.p * 100) + "%";
     $("policies").innerHTML = "";
@@ -197,7 +158,7 @@
     const st = streak();
     const last = S.weather.slice(-7);
     $("history").innerHTML = last.map((r, i) => `<i class="${r ? "rain" : "sun"}${st.len >= 3 && i >= last.length - st.len ? " streak" : ""}"></i>`).join("");
-    A.coinStack(S.cash);
+    Sc.coinStack(S.cash);
   }
 
   const exposure = () => S.sold.reduce((a, x) => a + x.P, 0);
@@ -213,9 +174,9 @@
     slider.max = c.P;
     slider.value = Math.round(c.P * 0.5);
     updateDesk();
-    const g = spawn(c.art, -40);
+    const g = Sc.spawn(c.art, SPOT.left);
     S.custG = g;
-    await walkTo(g, 112, 1700);
+    await g.walkTo(SPOT.cust);
     say("say-cust", `我是<b>${c.name}</b>，${c.need}。<br>要是下雨，请赔我 <b>${c.P}</b> 文。保费怎么算？`);
 
     let boss = null;
@@ -242,13 +203,14 @@
       push = Math.max(1, Math.round(fair * 0.8));
       line = `金库才 ${Math.round(S.cash)}？管他呢，<b>来者不拒</b>，便宜点也要卖！`;
     }
-    const g = spawn(b.art, 440);
+    const g = Sc.spawn(b.art, SPOT.right);
     S.bossG = g;
     S.custSay = $("say-cust").innerHTML;
     say("say-cust", "");
-    A.Sound.boss();
-    await walkTo(g, 236, 1300);
-    g.face(-1);
+    Snd.boss();
+    await g.walkTo(SPOT.boss);
+    await g.face(1);
+    g.act("point");
     say("say-boss", `<b>${b.name}</b>：${line}<small>他伸手把你的报价拨到了 ${push}。点他一下，让他走开。</small>`);
     animateSlider(push);
   }
@@ -257,7 +219,7 @@
     say("say-boss", "");
     if (S.custSay && $("btn-quote").disabled === false) say("say-cust", S.custSay);
     S.custSay = null;
-    if (S.bossG) { const g = S.bossG; S.bossG = null; await walkTo(g, 470, 1200); g.remove(); }
+    if (S.bossG) { const g = S.bossG; S.bossG = null; g.release("point"); await sleep(250); leave(g, "right"); }
   }
 
   function animateSlider(target) {
@@ -310,7 +272,8 @@
     setButtons(false);
     judgeBoss(premium, false);
     dismissBoss();
-    stampAnim();
+    Sc.stamp(() => Snd.stamp());
+    await sleep(380);
     const buys = willBuy(c, S.p, premium);
     if (buys) {
       const cheap = premium < S.p * c.P;
@@ -318,22 +281,22 @@
       say("say-cust", cheap ? "这么便宜？<b>成交！</b>（他偷偷笑了）" : "价钱公道，<b>成交</b>。");
       S.sold.push({ premium, P: c.P, art: c.art, name: c.name });
       S.cash += premium;
-      A.Sound.coin();
-      flyCoins(Math.min(8, 2 + Math.round(premium / 30)), 112, 170, 300, 245);
-      setTimeout(() => renderHud(premium), 600);
+      Snd.coin();
+      Sc.coins(Math.min(8, 2 + Math.round(premium / 30)), [g.x + 8, SPOT.ground - 70], SPOT.coinsAt);
+      setTimeout(() => renderHud(premium), 700);
       const tag = document.createElement("div");
       tag.className = "policy";
       tag.textContent = `${c.name} · 收${premium} · 赔${c.P}`;
       $("policies").appendChild(tag);
     } else {
       mood(g, "angry");
-      A.Sound.no();
+      Snd.no();
       say("say-cust", "太贵了，<b>不买了</b>。");
     }
-    await sleep(1100);
+    await sleep(1300);
     say("say-cust", "");
-    await walkTo(g, -60, 1500);
-    g.remove();
+    leave(g, "left");
+    await sleep(1100);
     nextCustomer();
   }
 
@@ -344,10 +307,10 @@
     dismissBoss();
     mood(g, "shock");
     say("say-cust", "唉，那我去别家问问。");
-    await sleep(900);
+    await sleep(1000);
     say("say-cust", "");
-    await walkTo(g, -60, 1500);
-    g.remove();
+    leave(g, "left");
+    await sleep(1100);
     nextCustomer();
   }
 
@@ -361,31 +324,28 @@
     const income = S.sold.reduce((a, x) => a + x.premium, 0);
 
     // 入夜
-    await tween($("night"), "opacity", 0.7, 900);
-    await sleep(400);
+    Sc.sky("dusk", 0, { rate: 2 });
+    await sleep(1500);
+    Sc.sky("night", 0, { rate: 2 });
+    await sleep(1300);
     if (rain) {
-      A.setSky(1, "rain");
-      $("puddles").setAttribute("opacity", 0.8);
-      A.Rain.start(S.p >= 0.6 ? 1.6 : 1);
-      A.Sound.rain(true);
-      await tween($("night"), "opacity", 0.18, 900);
-      if (S.p >= 0.5 || pay > 400) {
-        $("flash").setAttribute("opacity", 0.8); A.Sound.thunder();
-        await tween($("flash"), "opacity", 0, 350);
-      }
+      Sc.sky("rain", 0, { rain: S.p >= 0.6 ? 1.6 : 1, rate: 1.6 });
+      Snd.rain(true);
+      await sleep(1100);
+      if (S.p >= 0.5 || pay > 400) { Sc.flash(); Snd.thunder(); }
       if (pay) {
-        A.Sound.pay();
-        flyCoins(Math.min(14, 3 + Math.round(pay / 60)), 300, 245, -20, 200);
+        await sleep(400);
+        Snd.pay();
+        Sc.coins(Math.min(14, 3 + Math.round(pay / 60)), SPOT.coinsAt, [-30, 330]);
         S.cash -= pay;
         renderHud(-pay);
       }
     } else {
-      A.setSky(0, "sun");
-      $("puddles").setAttribute("opacity", 0);
-      await tween($("night"), "opacity", 0, 900);
-      if (income) A.Sound.win();
+      Sc.sky("sun", 0, { rate: 1.6 });
+      await sleep(900);
+      if (income) Snd.win();
     }
-    await sleep(900);
+    await sleep(1000);
 
     $("night-title").textContent = rain ? `第 ${S.day} 天 · 下雨了` : `第 ${S.day} 天 · 大晴天`;
     let html = `<div class="line"><span>天气站报的降雨概率</span><b>${Math.round(S.p * 100)}%</b></div>`;
@@ -438,11 +398,11 @@
   }
 
   function endSeason() {
-    A.Rain.stop(); A.Sound.rain(false);
-    $("actors").innerHTML = "";
+    Snd.rain(false);
+    Sc.clear();
     const bust = S.cash < 0;
     const win = !bust && S.cash >= TARGET;
-    if (win) { A.Sound.win(); A.setSky(0, "sun"); $("festival").setAttribute("opacity", 1); }
+    if (win) { Snd.win(); Sc.sky("sun"); Sc.festival(true); }
     $("end-title").textContent = bust ? "金库被赔空了" : win ? "撑过雨季，赚到了" : "撑过雨季，没赚够";
     $("end-sub").innerHTML = bust ? `第 ${S.day} 天的一场雨让你破产。` : `最后金库 <b>${Math.round(S.cash)}</b>，目标 ${TARGET}。`;
 
@@ -557,12 +517,12 @@
       `<p class="small">成交率 ${Math.round(res.rate * 100)}%</p>` +
       (pass ? `<p class="small">能把规则讲清楚、让别人照着做也不出错，才是真的学会了。</p>` : tips.map((t) => `<p class="small">· ${t}</p>`).join(""));
     box.hidden = false;
-    if (pass) { save.dex.teacher = true; persist(); A.Sound.win(); }
+    if (pass) { save.dex.teacher = true; persist(); Snd.win(); }
   }
 
   // ================= 图鉴 =================
-  A.LOOKS.apprentice = { robe: "#4f7a68", trim: "#33544a", skin: "#efd2b4", hair: "#2b2420", pants: "#33363d", hat: "cap", prop: "scroll" };
-  const portrait = (key) => `<svg viewBox="-34 -142 70 148">${A.personSVG(key)}</svg>`;
+  const portraitCache = {};
+  const portrait = (key) => `<img class="portrait" alt="" src="${portraitCache[key] || (portraitCache[key] = Sc.portrait(key))}">`;
   function openDex() {
     const items = Object.entries(BOSSES).map(([k, b]) => {
       const got = !!save.dex[k];
@@ -589,7 +549,7 @@
   $("btn-dex-close").onclick = () => { $("screen-dex").hidden = true; };
   const openBranch = () => {
     renderFormula();
-    $("apprentice-art").innerHTML = A.personSVG("apprentice");
+    $("apprentice-art").src = portraitCache.apprentice || (portraitCache.apprentice = Sc.portrait("apprentice"));
     $("train-result").hidden = true;
     show("screen-branch");
   };
@@ -600,8 +560,8 @@
   $("btn-train").onclick = train;
   $("btn-pause").onclick = () => { $("screen-pause").hidden = false; };
   $("btn-resume").onclick = () => { $("screen-pause").hidden = true; };
-  $("btn-quit").onclick = () => { $("screen-pause").hidden = true; A.Rain.stop(); A.Sound.rain(false); $("actors").innerHTML = ""; say("say-cust", ""); say("say-boss", ""); show("screen-start"); };
-  $("btn-mute").onclick = () => { A.Sound.muted = !A.Sound.muted; save.muted = A.Sound.muted; persist(); $("btn-mute").textContent = A.Sound.muted ? "×" : "♪"; if (A.Sound.muted) A.Sound.rain(false); };
+  $("btn-quit").onclick = () => { $("screen-pause").hidden = true; Snd.rain(false); Sc.clear(); Sc.festival(false); Sc.sky("day", 0.3); say("say-cust", ""); say("say-boss", ""); show("screen-start"); };
+  $("btn-mute").onclick = () => { Snd.muted = !Snd.muted; save.muted = Snd.muted; persist(); $("btn-mute").textContent = Snd.muted ? "×" : "♪"; if (Snd.muted) Snd.rain(false); };
 
   $("start-days").textContent = DAYS;
   $("start-target").textContent = TARGET;
@@ -610,15 +570,14 @@
 
   // 开始界面：村民在村口走动
   (async function ambient() {
-    const keys = ["farmer", "washer", "scholar", "melon"];
+    const keys = ["farmer", "washer", "kite", "scholar", "melon", "bride", "mason", "opera"];
     let i = 0;
     while (true) {
       if (!$("screen-start").classList.contains("active")) { await sleep(800); continue; }
-      const g = spawn(keys[i++ % keys.length], -40);
-      await sleep(50);
-      await walkTo(g, 440, 9000);
-      g.remove();
-      await sleep(600);
+      const f = Sc.spawn(keys[i++ % keys.length], SPOT.left, { vmax: 62 });
+      await f.walkTo(SPOT.right);
+      f.remove();
+      await sleep(400 + Math.random() * 1500);
     }
   })();
 

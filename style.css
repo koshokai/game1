@@ -28,17 +28,8 @@ body {
 /* ---------- 舞台 ---------- */
 #stage { position: relative; height: min(56vh, 420px); overflow: hidden; background: #9cc3d9; }
 #stage.short { height: min(34vh, 260px); }
-#scene-host, #scene-host svg, #rain { position: absolute; inset: 0; width: 100%; height: 100%; }
-#rain { pointer-events: none; }
-.cloud { animation: drift linear infinite; }
-.lantern-swing { animation: swing 3s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
-.person .body { transform-origin: 0 0; }
-.person.walking .legL { animation: legA .36s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top; }
-.person.walking .legR { animation: legB .36s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top; }
-.person.walking .body { animation: step .36s ease-in-out infinite alternate; }
-.person.idle .body { animation: breathe 2.6s ease-in-out infinite; }
-.person.angry .body { animation: huff .3s ease-in-out 3; }
-.person.boss .body { filter: drop-shadow(0 0 6px rgba(201,166,70,.7)); }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#stage { background: #3a3f52; }
 
 .hud {
   position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: 6px;
@@ -73,17 +64,17 @@ body {
 .forecast b { font-family: var(--serif); font-size: 30px; color: var(--indigo); }
 
 .say {
-  position: absolute; z-index: 4; max-width: 56%; left: 4%; top: 16%;
+  position: absolute; z-index: 4; max-width: 56%; left: 4%; top: 22%;
   background: #fffdf7; border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px;
   font-size: 13.5px; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.15);
   animation: pop .25s ease-out;
 }
 .say::after {
-  content: ""; position: absolute; bottom: -8px; left: 26px; border: 8px solid transparent; border-top-color: #fffdf7; border-bottom: 0;
+  content: ""; position: absolute; bottom: -8px; right: 22%; border: 8px solid transparent; border-top-color: #fffdf7; border-bottom: 0;
 }
 .say b { color: var(--seal); }
-.say.boss { left: auto; right: 4%; top: 16%; max-width: 64%; background: #2b2a33; color: #f4efe4; border-color: #2b2a33; cursor: pointer; }
-.say.boss::after { left: auto; right: 40px; border-top-color: #2b2a33; }
+.say.boss { left: auto; right: 4%; top: 31%; max-width: 64%; background: #2b2a33; color: #f4efe4; border-color: #2b2a33; cursor: pointer; }
+.say.boss::after { left: auto; right: 22%; border-top-color: #2b2a33; }
 .say.boss b { color: #f1d98c; }
 .say.boss small { display: block; opacity: .75; margin-top: 4px; font-size: 12px; }
 
@@ -169,8 +160,8 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .lesson { background: var(--ink); color: #f4efe4; border-radius: 4px; padding: 12px; text-align: left; font-size: 14px; line-height: 1.7; }
 .lesson b { color: #f1d98c; }
 .dex-item { display: flex; gap: 10px; text-align: left; border-bottom: 1px dashed var(--line); padding: 8px 0; }
-.dex-item svg { width: 64px; height: 90px; flex: none; }
-.dex-item.locked svg { filter: grayscale(1) brightness(.25); }
+.dex-item .portrait { width: 64px; height: 88px; flex: none; background: radial-gradient(circle at 50% 60%, #efe6d2 55%, transparent 56%); }
+.dex-item.locked .portrait { filter: brightness(0) opacity(.35); }
 .dex-item p { margin: 2px 0; font-size: 13px; line-height: 1.55; color: var(--ink2); }
 .dex-item b { font-family: var(--serif); font-size: 16px; }
 
@@ -187,7 +178,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 
 /* 分店 */
 .branch-head { display: flex; gap: 10px; align-items: center; }
-.portrait { width: 70px; height: 110px; flex: none; }
+.portrait { width: 80px; height: 110px; flex: none; object-fit: contain; }
 .rule-card { display: flex; flex-direction: column; gap: 6px; }
 .formula { background: var(--ink); color: #f4efe4; border-radius: 4px; padding: 10px 12px; font-size: 15px; line-height: 1.7; font-family: var(--serif); }
 .formula b { color: #f1d98c; }
@@ -197,13 +188,6 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .margin-row { display: flex; align-items: center; gap: 8px; font-size: 15px; background: #fbf8f1; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; }
 .margin-row input { flex: 1; }
 
-@keyframes drift { from { transform: translateX(0); } to { transform: translateX(60px); } }
-@keyframes swing { 50% { transform: rotate(6deg); } }
-@keyframes legA { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
-@keyframes legB { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
-@keyframes step { to { transform: translateY(-2px); } }
-@keyframes breathe { 50% { transform: translateY(-1.2px); } }
-@keyframes huff { 50% { transform: translateX(-3px) rotate(-3deg); } }
 @keyframes pop { from { transform: scale(.92); opacity: 0; } }
 @keyframes stamp { from { transform: scale(1.5) rotate(-8deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

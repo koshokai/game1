@@ -18,8 +18,7 @@
 
   <!-- 舞台：插画场景 -->
   <div id="stage">
-    <div id="scene-host"></div>
-    <canvas id="rain"></canvas>
+    <canvas id="scene"></canvas>
     <div class="hud" id="hud" hidden>
       <div class="hud-cell"><small>金库</small><b id="hud-cash">1000</b></div>
       <div class="hud-cell"><small>第 <span id="hud-day">1</span> / <span id="hud-days">15</span> 天</small><div class="history" id="history"></div></div>
@@ -112,7 +111,7 @@
   <!-- 开分店 -->
   <section id="screen-branch" class="screen">
     <div class="branch-head">
-      <svg viewBox="-34 -142 70 148" class="portrait" id="apprentice-art"></svg>
+      <img class="portrait" id="apprentice-art" alt="学徒">
       <div>
         <div class="panel-title">开分店 · 教学徒</div>
         <p class="small">你不能天天守着分店。给学徒写一条定价规则，他会一字不差照做 30 天。在 300 个平行雨季里试跑：<b>破产率 ≤ 2%</b>、<b>平均赚 ≥ 600</b>，且规则里<b>没有多余的迷信</b>，才算教会。</p>
@@ -149,7 +148,8 @@
     </div>
   </section>
 </div>
-<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="scene.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

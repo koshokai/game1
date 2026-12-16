@@ -58,4 +58,7 @@ python3 -m http.server 8000
 ## 文件
 
 - `index.html` 界面 · `style.css` 样式 · `game.js` 规则与玩法
+- `scene.js` 画面：水墨分层远景、剪影人物骨骼动画（轮廓光、身体语言）、晨/暮/夜/雨实时光影，全部 Canvas 实时绘制，无图片素材
+- `sound.js` 音效（WebAudio 合成）
+- `proto/` 画风样片
 - `manifest.webmanifest`、`sw.js`、`icons/` 让它可以安装、离线运行
