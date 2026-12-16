@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b2340">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="晴雨保险行">
+<meta name="description" content="开一家天气保险行，用概率给保单定价，撑过雨季。">
+<title>晴雨保险行</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 开始界面 -->
+  <section id="screen-start" class="screen active">
+    <div class="logo">🌦️</div>
+    <h1>晴雨保险行</h1>
+    <p class="tagline">村民怕下雨，你卖“下雨险”。<br>价钱定低了会被一场暴雨赔光，定高了没人买。</p>
+    <div class="goal-card">
+      <div><b>目标</b>：撑过 <span id="start-days">15</span> 天雨季，金库从 1000 赚到 <b id="start-target">1400</b></div>
+      <div><b>输</b>：金库被赔空</div>
+      <div><b>窍门</b>：明天的降雨概率，天气站会告诉你</div>
+    </div>
+    <button class="btn primary big" id="btn-start">开张营业</button>
+    <div class="row">
+      <button class="btn ghost" id="btn-dex-start">📖 误区图鉴</button>
+      <button class="btn ghost" id="btn-branch-start" hidden>🏪 开分店</button>
+    </div>
+  </section>
+
+  <!-- 游戏主界面 -->
+  <section id="screen-game" class="screen">
+    <header class="hud">
+      <div class="hud-item"><span class="hud-label">金库</span><span id="hud-cash" class="hud-val">1000</span></div>
+      <div class="hud-item"><span class="hud-label">第</span><span id="hud-day" class="hud-val">1</span><span class="hud-label">天 / <span id="hud-days">15</span></span></div>
+      <div class="hud-item"><span class="hud-label">目标</span><span id="hud-target" class="hud-val">1400</span></div>
+      <button class="icon-btn" id="btn-pause" aria-label="暂停">⏸</button>
+    </header>
+
+    <div class="sky" id="sky">
+      <div class="sky-art" id="sky-art">⛅</div>
+      <div class="forecast">
+        <div class="forecast-label">天气站：明天降雨概率</div>
+        <div class="forecast-val" id="forecast">40%</div>
+      </div>
+      <div class="history" id="history" aria-label="最近天气"></div>
+      <div class="rain-layer" id="rain-layer"></div>
+    </div>
+
+    <div class="counter">
+      <div class="customer" id="customer">
+        <div class="cust-face" id="cust-face">🧑‍🌾</div>
+        <div class="bubble" id="cust-bubble">……</div>
+      </div>
+      <div class="boss" id="boss" hidden>
+        <div class="boss-face" id="boss-face">🎲</div>
+        <div class="bubble boss-bubble" id="boss-bubble"></div>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="policy-line">
+        <span>赔付金额 <b id="payout">200</b></span>
+        <span>你的报价 <b id="premium-val">0</b></span>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="premium" min="0" max="200" step="1" value="0" aria-label="报价">
+        <div class="ghost-mark" id="ghost-mark" hidden><span>期望赔付</span></div>
+      </div>
+      <div class="hint" id="ev-hint"></div>
+      <div class="exposure">
+        <div class="exposure-label">如果明天下雨，要赔 <b id="exposure">0</b> / 金库 <b id="exposure-cash">1000</b></div>
+        <div class="bar"><div class="bar-fill" id="exposure-bar"></div></div>
+      </div>
+      <div class="row">
+        <button class="btn danger" id="btn-decline">拒保</button>
+        <button class="btn primary" id="btn-quote">报价</button>
+      </div>
+    </div>
+
+    <div class="policies" id="policies"></div>
+  </section>
+
+  <!-- 夜晚结算 -->
+  <section id="screen-night" class="overlay" hidden>
+    <div class="panel">
+      <div class="night-art" id="night-art">🌙</div>
+      <h2 id="night-title">天黑了……</h2>
+      <div id="night-ledger" class="ledger"></div>
+      <div id="night-lesson" class="lesson" hidden></div>
+      <button class="btn primary" id="btn-next-day">下一天</button>
+    </div>
+  </section>
+
+  <!-- 结算 -->
+  <section id="screen-end" class="screen">
+    <div class="end-art" id="end-art">🏆</div>
+    <h1 id="end-title">撑过雨季！</h1>
+    <p id="end-sub" class="tagline"></p>
+    <div class="goal-card">
+      <h3>🌌 平行宇宙</h3>
+      <p class="small">同样的报价，让天气在 1000 个平行雨季里重新下一遍：</p>
+      <div class="multi" id="multi"></div>
+      <div class="hist" id="hist"></div>
+      <p class="small" id="luck"></p>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="btn-again">再来一季</button>
+      <button class="btn ghost" id="btn-branch">🏪 开分店：教学徒</button>
+    </div>
+    <button class="btn ghost" id="btn-dex-end">📖 误区图鉴</button>
+  </section>
+
+  <!-- 开分店：教学徒 -->
+  <section id="screen-branch" class="screen">
+    <h1>🏪 开分店</h1>
+    <p class="tagline">你不能天天守着分店。给学徒 🧒 写一条定价规则，他会一字不差地照做 30 天。<br>在 300 个平行雨季里试跑：<b>破产率 ≤ 2%</b>、<b>平均赚 ≥ 600</b>，而且规则里<b>没有多余的迷信</b>，就算教会了。</p>
+    <div class="rule-card">
+      <div class="formula" id="formula"></div>
+      <label class="toggle"><input type="checkbox" id="r-p"> 乘以明天的降雨概率</label>
+      <label class="toggle"><input type="checkbox" id="r-P" checked> 乘以赔付金额</label>
+      <div class="margin-row">加价 <input type="range" id="r-m" min="0" max="100" step="5" value="0"> <b id="r-m-val">0%</b></div>
+      <label class="toggle"><input type="checkbox" id="r-cap"> 如果下雨总赔付会超过金库，就拒保</label>
+      <label class="toggle trap"><input type="checkbox" id="r-sun"> 连晴 3 天以上，报价翻倍</label>
+      <label class="toggle trap"><input type="checkbox" id="r-rain"> 连雨 3 天以上，报价减半</label>
+      <label class="toggle trap"><input type="checkbox" id="r-big"> 大单（赔付 ≥ 500）打三折抢生意</label>
+    </div>
+    <button class="btn primary big" id="btn-train">让学徒试跑</button>
+    <div class="goal-card" id="train-result" hidden></div>
+    <button class="btn ghost" id="btn-branch-back">返回</button>
+  </section>
+
+  <!-- 图鉴 -->
+  <section id="screen-dex" class="overlay" hidden>
+    <div class="panel">
+      <h2>📖 误区图鉴</h2>
+      <div id="dex-list"></div>
+      <button class="btn primary" id="btn-dex-close">关闭</button>
+    </div>
+  </section>
+
+  <!-- 暂停 -->
+  <section id="screen-pause" class="overlay" hidden>
+    <div class="panel">
+      <h2>暂停</h2>
+      <button class="btn primary" id="btn-resume">继续</button>
+      <button class="btn ghost" id="btn-quit">回到店门口</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
