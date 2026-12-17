@@ -181,7 +181,8 @@ h3 { font-family: var(--brush); margin: 0 0 4px; font-size: 20px; }
 .panel-title { font-family: var(--brush); font-size: 24px; font-weight: 700; letter-spacing: 2px; color: var(--ink); }
 .panel-title.big { font-size: 32px; text-align: center; }
 .headline {
-  pointer-events: none; color: #f6ead2; margin: 0 0 auto; padding-top: calc(var(--safe-t) + 34px);
+  pointer-events: none; color: #f6ead2; margin: 0 0 auto; padding: calc(var(--safe-t) + 34px) 0 30px;
+  background: radial-gradient(ellipse 60% 50% at 50% 62%, rgba(12,10,16,.5), rgba(12,10,16,0));
   text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 24px rgba(0,0,0,.6); filter: url(#brush); letter-spacing: 6px;
   animation: headIn .9s cubic-bezier(.2,1.2,.4,1) both;
 }
@@ -308,9 +309,9 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); }
 .lesson b { color: var(--gold-l); }
 .dex-item { display: flex; gap: 10px; text-align: left; border-bottom: 1px dashed var(--line); padding: 8px 0; }
 .dex-item .portrait { width: 64px; height: 88px; flex: none; background: radial-gradient(circle at 50% 60%, #efe6d2 55%, transparent 56%); }
-.dex-item.locked .portrait { filter: brightness(0) opacity(.35); }
+.dex-item.locked .portrait { filter: brightness(0) opacity(.35); background: none; }
 .dex-item p { margin: 2px 0; font-size: 13px; line-height: 1.55; color: var(--ink2); }
-.dex-item b { font-family: var(--brush); font-size: 17px; }
+.dex-item > div > b { font-family: var(--brush); font-size: 17px; }
 
 /* 平行雨季 */
 .multi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }

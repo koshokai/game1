@@ -946,6 +946,13 @@
       g.globalAlpha = 0.5 * env.wet;
       for (const [x, y, r] of PUDDLES) g.drawImage(pc, x - r, y - r * 0.22, r * 2, r * 0.44);
       g.globalAlpha = 1;
+      // 湿地上店里暖光的倒影
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = 0.28 * env.wet * env.lamp;
+      g.drawImage(SPR.glow, 262, 440, 150, 240);
+      g.globalAlpha = 0.18 * env.wet * env.lamp;
+      for (let i = 0; i < 6; i++) g.drawImage(SPR.glow, 280 + i * 22 + Math.sin(T * 2 + i) * 2, 450, 10, 150 + (i % 3) * 30);
+      g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
     }
   }
   // 店面（后半：墙、室内；前半：柜台）

@@ -425,7 +425,7 @@
     // 入夜：收摊 → 天黑 → 揭晓
     say("say-cust", ""); say("say-boss", "");
     $("app").classList.add("night");
-    Sc.setGround(0.6);
+    Sc.setGround(0.72);
     Sc.sky("dusk", 0, { rate: 2 });
     await sleep(1500);
     Sc.sky("night", 0, { rate: 2 });
