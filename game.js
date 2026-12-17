@@ -92,7 +92,65 @@
   // 角色离场：走出画面后自动移除，不阻塞流程
   function leave(f, side) { if (!f || f.dead) return; f.walkTo(side === "right" ? SPOT.right : SPOT.left).then(() => f.remove()); }
 
-  function say(id, html) { const e = $(id); e.innerHTML = html; e.hidden = !html; if (html) { e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; } }
+  // 对话框：文字 + 说话人头像，尾巴指向说话人
+  const faceCache = {};
+  const face = (art) => faceCache[art] || (faceCache[art] = Sc.portrait(art, 60, 60, true));
+  function say(id, html, art, wx) {
+    const e = $(id);
+    e.hidden = !html;
+    if (!html) return;
+    e.querySelector(".say-text").innerHTML = html;
+    if (art === undefined && id === "say-cust" && S && S.cur) art = S.cur.art;
+    const img = e.querySelector(".say-face");
+    if (art) img.src = face(art); else img.removeAttribute("src");
+    e.dataset.art = art || "";
+    const x = wx != null ? wx : id === "say-boss" ? SPOT.boss : SPOT.cust;
+    const sx = Sc.toScreen(x, 0)[0];
+    e.style.setProperty("--tail", Math.max(18, Math.min(e.offsetWidth - 18, sx - e.offsetLeft)) + "px");
+    e.style.animation = "none"; void e.offsetWidth; e.style.animation = "";
+  }
+  const sayHtml = (id) => $(id).querySelector(".say-text").innerHTML;
+
+  // ================= 特效（盖章、飞钱、揭晓、震屏） =================
+  const fx = $("fx");
+  const anim = (el, frames, opts) => (el.animate ? el.animate(frames, opts).finished.catch(() => {}) : sleep(opts.duration || 300));
+  function cashTarget() {
+    const r = $("hud-cash").getBoundingClientRect();
+    return Sc.toWorld(r.left + r.width / 2, r.top + r.height / 2);
+  }
+  function pulse(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  async function stampSlip(text) {
+    const slip = document.createElement("div");
+    slip.className = "slip";
+    slip.textContent = text;
+    const chop = document.createElement("div");
+    chop.className = "chop"; chop.textContent = "保";
+    chop.style.opacity = "0";
+    slip.appendChild(chop);
+    fx.appendChild(slip);
+    await anim(slip, [{ transform: "translateY(30px) rotate(-4deg)", opacity: 0 }, { transform: "translateY(0) rotate(-2deg)", opacity: 1 }], { duration: 220, easing: "ease-out", fill: "forwards" });
+    chop.style.opacity = "1";
+    anim(chop, [{ transform: "scale(2.6) rotate(-24deg)", opacity: 0 }, { transform: "scale(.92) rotate(-6deg)", opacity: 1, offset: 0.7 }, { transform: "scale(1) rotate(-8deg)", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.5,0,.8,.5)", fill: "forwards" });
+    await sleep(190);
+    Snd.stamp();
+    anim($("app"), [{ transform: "translateY(0)" }, { transform: "translateY(3px)" }, { transform: "translateY(0)" }], { duration: 140 });
+    await sleep(520);
+    const tgt = $("policies").getBoundingClientRect(), me = slip.getBoundingClientRect();
+    const dx = tgt.left + 40 - (me.left + me.width / 2), dyy = (tgt.top || me.top + 300) - (me.top + me.height / 2);
+    await anim(slip, [{ transform: "translateY(0) rotate(-2deg)", opacity: 1 }, { transform: `translate(${dx}px, ${dyy}px) rotate(8deg) scale(.25)`, opacity: 0 }], { duration: 420, easing: "cubic-bezier(.5,0,.9,.6)", fill: "forwards" });
+    slip.remove();
+  }
+  async function reveal(rain, heavy) {
+    const el = document.createElement("div");
+    el.className = "reveal " + (rain ? "rain" : "sun");
+    el.innerHTML = `<span>${rain ? "雨" : "晴"}</span>`;
+    fx.appendChild(el);
+    await anim(el, [{ transform: "scale(1.8)", opacity: 0, filter: "blur(14px)" }, { transform: "scale(.96)", opacity: 1, filter: "blur(0)", offset: 0.45 }, { transform: "scale(1)", opacity: 1, filter: "blur(0)" }],
+      { duration: heavy ? 520 : 760, easing: "cubic-bezier(.2,.9,.3,1)", fill: "forwards" });
+    return el;
+  }
+  function hideReveal(el) { if (!el) return; anim(el, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-30px) scale(.9)" }], { duration: 500, fill: "forwards" }).then(() => el.remove()); }
+  function shake(big) { Sc.shake(big ? 1.4 : 0.6); pulse($("app"), "shake"); }
 
   // ================= 画面切换 =================
   const screens = ["screen-start", "screen-game", "screen-end", "screen-branch"];
@@ -100,12 +158,30 @@
     screens.forEach((s) => $(s).classList.toggle("active", s === id));
     $("plaque").hidden = id !== "screen-start";
     $("hud").hidden = id !== "screen-game";
+    $("hud-btns").hidden = id !== "screen-game";
     $("forecast-box").hidden = id !== "screen-game";
-    $("stage").hidden = id === "screen-branch";
-    $("stage").classList.toggle("short", id === "screen-end");
-    window.scrollTo(0, 0);
+    $("app").dataset.mode = id;
     Sc.resize();
+    frameScene();
   }
+  // 取景：让街面（人物脚底）正好落在底部面板上沿之上
+  let sheetObs = null;
+  function frameScene() {
+    const app = $("app"), ah = app.clientHeight || 1;
+    const night = !$("screen-night").hidden;
+    const el = night ? $("screen-night").querySelector(".sheet") : document.querySelector(".screen.active .sheet");
+    if (!el) return;
+    let top = el.offsetTop, p = el.offsetParent;          // 用布局位置（不受滑入动画的 transform 影响）
+    while (p && p !== app) { top += p.offsetTop; p = p.offsetParent; }
+    const tall = el.classList.contains("tall");
+    Sc.setGround(tall ? 0.42 : Math.min(0.72, (top - 8) / ah));
+    if (window.ResizeObserver && sheetObs !== el) {
+      if (sheetObs && sheetObs._ro) sheetObs._ro.disconnect();
+      el._ro = el._ro || new ResizeObserver(() => frameScene());
+      el._ro.observe(el); sheetObs = el;
+    }
+  }
+  window.addEventListener("resize", () => frameScene());
 
   // ================= 一季 =================
   let S = null;
@@ -142,9 +218,14 @@
     S.lastBossKey = null;
     Sc.festival(BIG_DAYS.includes(S.day));
     Snd.rain(false);
-    Sc.sky("day", S.p, { rate: 1.2 });
+    S.dayTotal = S.queue.length;
+    // 清晨 → 白天（降雨概率越高越阴）
+    Sc.sky("dawn", 0, { rate: 2.2 });
+    const today = S, d = S.day;
+    setTimeout(() => { if (S === today && S.day === d && $("screen-night").hidden) Sc.sky("day", S.p, { rate: 0.9 }); }, 1300);
     renderHud();
     $("forecast").textContent = Math.round(S.p * 100) + "%";
+    pulse($("forecast-box"), "pulse");
     $("policies").innerHTML = "";
     nextCustomer();
   }
@@ -169,6 +250,8 @@
     S.cur = S.queue.shift();
     if (!S.cur) return endOfDay();
     const c = S.cur;
+    const served = S.dayTotal - S.queue.length - 1;
+    if (served > 0) Sc.sky("day", S.p, { rate: 0.6, late: served / S.dayTotal });   // 日头渐渐西斜
     $("payout").textContent = c.P;
     const slider = $("premium");
     slider.max = c.P;
@@ -205,13 +288,14 @@
     }
     const g = Sc.spawn(b.art, SPOT.right);
     S.bossG = g;
-    S.custSay = $("say-cust").innerHTML;
+    S.custSay = sayHtml("say-cust");
     say("say-cust", "");
     Snd.boss();
     await g.walkTo(SPOT.boss);
     await g.face(1);
     g.act("point");
-    say("say-boss", `<b>${b.name}</b>：${line}<small>他伸手把你的报价拨到了 ${push}。点他一下，让他走开。</small>`);
+    g.emote("shock");
+    say("say-boss", `<b>${b.name}</b>：${line}<small>他伸手把你的报价拨到了 ${push}。点他一下，让他走开。</small>`, b.art);
     animateSlider(push);
   }
   async function dismissBoss() {
@@ -232,12 +316,14 @@
     const c = S && S.cur;
     if (!c) return;
     const premium = +$("premium").value;
-    $("premium-val").textContent = premium;
+    const pv = $("premium-val");
+    if (pv.textContent !== String(premium)) { pv.textContent = premium; pulse(pv, "tick"); }
+    $("abacus-fill").style.width = `calc(18px + (100% - 36px) * ${premium / Math.max(1, c.P)} - 4px)`;
     const ev = S.p * c.P;
     const gm = $("ghost-mark");
     if (S.day <= HINT_DAYS) {
       gm.hidden = false;
-      gm.style.left = `calc(13px + (100% - 26px) * ${ev / c.P})`;
+      gm.style.left = `calc(18px + (100% - 36px) * ${ev / c.P})`;
       $("ev-hint").innerHTML = `期望赔付 = ${Math.round(S.p * 100)}% × ${c.P} = <b>${Math.round(ev)}</b>。报价高过它才赚；太高，没人买。`;
     } else {
       gm.hidden = true;
@@ -272,24 +358,36 @@
     setButtons(false);
     judgeBoss(premium, false);
     dismissBoss();
+    $("btn-quote").classList.add("pressed");
+    setTimeout(() => $("btn-quote").classList.remove("pressed"), 160);
     Sc.stamp(() => Snd.stamp());
     await sleep(380);
     const buys = willBuy(c, S.p, premium);
     if (buys) {
       const cheap = premium < S.p * c.P;
       mood(g, "happy");
+      g.emote("happy");
       say("say-cust", cheap ? "这么便宜？<b>成交！</b>（他偷偷笑了）" : "价钱公道，<b>成交</b>。");
       S.sold.push({ premium, P: c.P, art: c.art, name: c.name });
       S.cash += premium;
-      Snd.coin();
-      Sc.coins(Math.min(8, 2 + Math.round(premium / 30)), [g.x + 8, SPOT.ground - 70], SPOT.coinsAt);
-      setTimeout(() => renderHud(premium), 700);
-      const tag = document.createElement("div");
-      tag.className = "policy";
-      tag.textContent = `${c.name} · 收${premium} · 赔${c.P}`;
-      $("policies").appendChild(tag);
+      const text = `${c.name} · 收${premium} · 赔${c.P}`;
+      stampSlip(text).then(() => {
+        const tag = document.createElement("div");
+        tag.className = "policy";
+        tag.textContent = text;
+        $("policies").appendChild(tag);
+        tag.scrollIntoView && $("policies").scrollTo({ left: 9999, behavior: "smooth" });
+      });
+      setTimeout(() => {
+        Snd.coin();
+        const n = Math.min(9, 3 + Math.round(premium / 30));
+        let landed = 0;
+        Sc.coins(n, [g.x + 8, SPOT.ground - 70], cashTarget(), () => { if (++landed === 1) renderHud(premium); pulse($("hud-cash"), "land"); });
+        Sc.count();
+      }, 450);
     } else {
       mood(g, "angry");
+      g.emote("angry");
       Snd.no();
       say("say-cust", "太贵了，<b>不买了</b>。");
     }
@@ -306,6 +404,7 @@
     judgeBoss(0, true);
     dismissBoss();
     mood(g, "shock");
+    g.emote("shock");
     say("say-cust", "唉，那我去别家问问。");
     await sleep(1000);
     say("say-cust", "");
@@ -323,29 +422,38 @@
     const pay = rain ? exposure() : 0;
     const income = S.sold.reduce((a, x) => a + x.premium, 0);
 
-    // 入夜
+    // 入夜：收摊 → 天黑 → 揭晓
+    say("say-cust", ""); say("say-boss", "");
+    $("app").classList.add("night");
+    Sc.setGround(0.6);
     Sc.sky("dusk", 0, { rate: 2 });
     await sleep(1500);
     Sc.sky("night", 0, { rate: 2 });
-    await sleep(1300);
+    await sleep(1500);
+    let rv = null;
     if (rain) {
+      const heavy = S.p >= 0.5 || pay > 400;
       Sc.sky("rain", 0, { rain: S.p >= 0.6 ? 1.6 : 1, rate: 1.6 });
       Snd.rain(true);
-      await sleep(1100);
-      if (S.p >= 0.5 || pay > 400) { Sc.flash(); Snd.thunder(); }
+      if (heavy) { Sc.flash(); Snd.thunder(); shake(false); }
+      rv = await reveal(true, heavy);
+      await sleep(700);
       if (pay) {
-        await sleep(400);
         Snd.pay();
-        Sc.coins(Math.min(14, 3 + Math.round(pay / 60)), SPOT.coinsAt, [-30, 330]);
+        const from = cashTarget();
+        Sc.coins(Math.min(14, 3 + Math.round(pay / 60)), from, [-30, 330]);
         S.cash -= pay;
         renderHud(-pay);
+        if (pay >= 300 || S.cash < 0) { shake(true); Sc.splash(pay >= 600 ? 1.5 : 1.1); if (S.cash < 0) setTimeout(() => Sc.splash(1.3), 220); }
       }
     } else {
-      Sc.sky("sun", 0, { rate: 1.6 });
-      await sleep(900);
-      if (income) Snd.win();
+      Sc.sky("dawn", 0, { rate: 1.3 });
+      rv = await reveal(false);
+      await sleep(600);
+      if (income) { Snd.win(); Sc.keeper.act("cheer"); Sc.keeper.emote("happy"); }
     }
     await sleep(1000);
+    hideReveal(rv);
 
     $("night-title").textContent = rain ? `第 ${S.day} 天 · 下雨了` : `第 ${S.day} 天 · 大晴天`;
     let html = `<div class="line"><span>天气站报的降雨概率</span><b>${Math.round(S.p * 100)}%</b></div>`;
@@ -370,10 +478,13 @@
     }
     $("btn-next-day").textContent = S.cash < 0 ? "金库空了……" : S.day >= DAYS ? "雨季结束 · 看结果" : "下一天";
     $("screen-night").hidden = false;
+    frameScene();
   }
 
   function afterNight() {
     $("screen-night").hidden = true;
+    $("app").classList.remove("night");
+    frameScene();
     if (S.cash < 0 || S.day >= DAYS) return endSeason();
     startDay();
   }
@@ -560,8 +671,10 @@
   $("btn-train").onclick = train;
   $("btn-pause").onclick = () => { $("screen-pause").hidden = false; };
   $("btn-resume").onclick = () => { $("screen-pause").hidden = true; };
-  $("btn-quit").onclick = () => { $("screen-pause").hidden = true; Snd.rain(false); Sc.clear(); Sc.festival(false); Sc.sky("day", 0.3); say("say-cust", ""); say("say-boss", ""); show("screen-start"); };
+  $("btn-quit").onclick = () => { $("screen-pause").hidden = true; $("app").classList.remove("night"); Snd.rain(false); Sc.clear(); Sc.festival(false); Sc.sky("day", 0.3); say("say-cust", ""); say("say-boss", ""); show("screen-start"); };
   $("btn-mute").onclick = () => { Snd.muted = !Snd.muted; save.muted = Snd.muted; persist(); $("btn-mute").textContent = Snd.muted ? "×" : "♪"; if (Snd.muted) Snd.rain(false); };
+  // 所有按钮按下时都“落一下”
+  document.addEventListener("pointerdown", (e) => { const b = e.target.closest && e.target.closest(".btn"); if (b && !b.disabled) { b.classList.add("pressed"); setTimeout(() => b.classList.remove("pressed"), 140); } });
 
   $("start-days").textContent = DAYS;
   $("start-target").textContent = TARGET;

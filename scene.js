@@ -6,6 +6,7 @@
   const W = 400, WORLD_H = 540, G = 478;      // 逻辑宽度、世界高度、街面脚底线
   const TAU = Math.PI * 2;
   let cv, ctx, k = 1, H = WORLD_H, dy = 0;
+  let groundFrac = 0.6, groundTarget = 0.6;      // 街面在屏幕上的高度比例（镜头上下摇）
 
   // ---------- 小工具 ----------
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -32,27 +33,32 @@
       fog: "#dfe1d8", m0: "#a3b1b2", m1: "#8a9b9b", m2: "#6c7f7c", m3: "#53655f",
       field: "#a9ad8c", wall: "#efebe2", roof: "#3c3f47", ground: "#c3bba9", ground2: "#a59c88",
       ink: "#34343e", rim: "#fff3d2", rimA: 0.9, lx: -0.75, ly: -0.65, lamp: 0.15,
-      willow: "#3d4b3d", grade: "#f6dcae", gradeA: 0.10, cloud: "#ffffff", cloudA: 0.75, shadowA: 0.32, beams: 1 },
+      willow: "#3d4b3d", grade: "#f6dcae", gradeA: 0.10, cloud: "#ffffff", cloudA: 0.75, shadowA: 0.32, beams: 1, mist: 0.35 },
     overcast: { skyTop: "#7d8b96", skyBot: "#c9cdc8", sun: "#f4f1e6", sunA: 0.25, sunX: 74, sunY: 118, stars: 0,
       fog: "#bcc2bf", m0: "#909ca1", m1: "#7d8a8f", m2: "#69767a", m3: "#535f62",
       field: "#8b917f", wall: "#dcdcd6", roof: "#363a42", ground: "#a7a69c", ground2: "#8a897f",
       ink: "#2c2d35", rim: "#eef0ea", rimA: 0.55, lx: -0.4, ly: -0.9, lamp: 0.35,
-      willow: "#34403a", grade: "#9fb3c0", gradeA: 0.10, cloud: "#c4c9cc", cloudA: 0.95, shadowA: 0.16, beams: 0.15 },
+      willow: "#34403a", grade: "#9fb3c0", gradeA: 0.10, cloud: "#c4c9cc", cloudA: 0.95, shadowA: 0.16, beams: 0.15, mist: 0.6 },
     dusk: { skyTop: "#34405f", skyBot: "#f0a46a", sun: "#ffd08c", sunA: 0.95, sunX: 92, sunY: 292, stars: 0.1,
       fog: "#c99883", m0: "#8f7b88", m1: "#715f70", m2: "#544759", m3: "#3a3141",
       field: "#6d5a56", wall: "#d9c3b6", roof: "#2c2731", ground: "#82706a", ground2: "#5f504e",
       ink: "#1d1a22", rim: "#ffb46c", rimA: 1, lx: 0.95, ly: -0.3, lamp: 1,
-      willow: "#2a2430", grade: "#ff9a5c", gradeA: 0.12, cloud: "#ffc49a", cloudA: 0.6, shadowA: 0.22, beams: 0.7 },
+      willow: "#2a2430", grade: "#ff9a5c", gradeA: 0.12, cloud: "#ffc49a", cloudA: 0.6, shadowA: 0.22, beams: 0.7, mist: 0.5 },
     night: { skyTop: "#0e1424", skyBot: "#2f3753", sun: "#e3e9ff", sunA: 0.55, sunX: 96, sunY: 96, stars: 1,
       fog: "#3a4260", m0: "#39425e", m1: "#2f3753", m2: "#262d45", m3: "#1d2337",
       field: "#262c3e", wall: "#6f7690", roof: "#161a26", ground: "#3a3f52", ground2: "#2a2e3d",
       ink: "#0b0c12", rim: "#ffbf78", rimA: 1, lx: 0.95, ly: -0.2, lamp: 1,
-      willow: "#151a24", grade: "#3a5490", gradeA: 0.16, cloud: "#4a5372", cloudA: 0.45, shadowA: 0.08, beams: 0 },
-    rain: { skyTop: "#3e4954", skyBot: "#7f8a90", sun: "#ffffff", sunA: 0, sunX: 74, sunY: 140, stars: 0,
-      fog: "#838d92", m0: "#717c85", m1: "#616c75", m2: "#525d66", m3: "#414b55",
-      field: "#56605b", wall: "#b7bcbc", roof: "#2a2f35", ground: "#565c61", ground2: "#41464b",
-      ink: "#17191f", rim: "#d6e6ef", rimA: 0.7, lx: 0.1, ly: -1, lamp: 0.9,
-      willow: "#242c2a", grade: "#3f5d73", gradeA: 0.16, cloud: "#636d75", cloudA: 0.9, shadowA: 0.08, beams: 0 },
+      willow: "#151a24", grade: "#3a5490", gradeA: 0.16, cloud: "#4a5372", cloudA: 0.45, shadowA: 0.08, beams: 0, mist: 0.55 },
+    rain: { skyTop: "#151b27", skyBot: "#3a4556", sun: "#ffffff", sunA: 0, sunX: 74, sunY: 140, stars: 0,
+      fog: "#46505f", m0: "#3c4656", m1: "#333c4b", m2: "#2a3240", m3: "#212835",
+      field: "#283030", wall: "#7d8594", roof: "#161a22", ground: "#3a4049", ground2: "#272b33",
+      ink: "#0b0d12", rim: "#ffc283", rimA: 0.85, lx: 0.9, ly: -0.4, lamp: 1,
+      willow: "#141a1c", grade: "#3f5d80", gradeA: 0.16, cloud: "#4c5668", cloudA: 0.95, shadowA: 0.06, beams: 0, mist: 0.85 },
+    dawn: { skyTop: "#5d6a8c", skyBot: "#f7c99a", sun: "#ffe0aa", sunA: 1, sunX: 64, sunY: 262, stars: 0.12,
+      fog: "#ebcdb4", m0: "#a796a4", m1: "#8a7c90", m2: "#6c6276", m3: "#51485a",
+      field: "#998a78", wall: "#efe0d0", roof: "#38333e", ground: "#b5a291", ground2: "#8b7a6c",
+      ink: "#28232e", rim: "#ffd59a", rimA: 1, lx: -0.95, ly: -0.3, lamp: 0.5,
+      willow: "#302c37", grade: "#ffbf86", gradeA: 0.13, cloud: "#ffd6bd", cloudA: 0.75, shadowA: 0.26, beams: 1.2, mist: 0.95 },
   };
   const toEnv = (p) => { const o = {}; for (const key in p) o[key] = typeof p[key] === "string" ? hex(p[key]) : p[key]; return o; };
   const ENV = {}; for (const key in PAL) ENV[key] = toEnv(PAL[key]);
@@ -65,27 +71,31 @@
   env.rain = 0; env.wet = 0; env.fest = 0;
   let target = Object.assign(JSON.parse(JSON.stringify(ENV.day)), { rain: 0, wet: 0, fest: 0 });
   let envRate = 1.4;
+  let envVer = 0;                       // 环境色变化计数：静止时复用缓存的渐变与染色贴图
   function stepEnv(dt) {
     const t = 1 - Math.exp(-dt * envRate);
+    const s0 = env.skyTop[0] + env.skyBot[1] + env.fog[2] + env.ground[0] + env.cloud[1] + env.m2[2] + env.wet * 50 + env.sunY + env.lamp * 50;
     for (const key in target) {
       if (key === "wet") { env.wet = lerp(env.wet, target.wet, 1 - Math.exp(-dt * (target.wet > env.wet ? 0.9 : 0.12))); continue; }
       if (Array.isArray(target[key])) env[key] = mix(env[key], target[key], t);
       else env[key] = lerp(env[key], target[key], t);
     }
+    const s1 = env.skyTop[0] + env.skyBot[1] + env.fog[2] + env.ground[0] + env.cloud[1] + env.m2[2] + env.wet * 50 + env.sunY + env.lamp * 50;
+    if (Math.abs(s1 - s0) > 0.01) envVer++;
   }
 
   // ---------- 尺寸 ----------
   let grain = null;
   function resize() {
     if (!cv) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const r = cv.getBoundingClientRect();
     if (!r.width || !r.height) return;
     cv.width = Math.round(r.width * dpr);
     cv.height = Math.round(r.height * dpr);
     k = cv.width / W;
     H = (W * r.height) / r.width;
-    dy = H - WORLD_H + 22;            // 街面底部略裁，给顶部 HUD 留出天空
+    dy = groundFrac * H - G;          // 街面放在屏幕的 groundFrac 处，上下都由场景铺满
     if (!grain) buildGrain();
   }
   function buildGrain() {
@@ -138,6 +148,8 @@
     bow: { dur: 1.3, f(a, g, e) { g.lean += 0.34 * e; g.hy += 1.5 * e; const w = clamp(e * 1.8, 0, 1); g.hand[0] = { x: 15, y: 13, w }; g.hand[1] = { x: 12, y: 14, w }; } },
     shake: { dur: 1.15, f(a, g, e) { g.hx += Math.sin(a.t * 21) * 1.9 * e; g.lean -= 0.06 * e; g.hand[0] = { x: 17 + 7 * Math.sin(a.t * 12), y: -3, w: e }; } },
     shock: { dur: 0.85, f(a, g, e) { const j = a.t < 0.36 ? Math.sin((Math.PI * a.t) / 0.36) : 0; g.hipY -= 8 * j; g.lean -= 0.13 * e; g.hand[0] = { x: 11, y: -24, w: e }; g.hand[1] = { x: -3, y: -21, w: e }; } },
+    count: { dur: 1.9, f(a, g, e) { const tp = Math.sin(a.t * 13); g.hand[0] = { x: 24, y: 27 - Math.max(0, tp) * 6, w: e }; g.hand[1] = { x: 17, y: 29 - Math.max(0, -tp) * 6, w: e }; g.lean += 0.14 * e; g.hy += 2.5 * e; } },
+    cheer: { dur: 1.1, f(a, g, e) { const j = Math.sin(Math.PI * clamp(a.t / 0.45, 0, 1)); g.hipY -= 7 * j; g.hand[0] = { x: 9, y: -32, w: e }; g.hand[1] = { x: -5, y: -29, w: e }; } },
     point: { hold: true, f(a, g, e) { g.lean += 0.07 * e; g.hand[0] = { x: 31, y: -5, w: e }; } },
     stamp: { dur: 0.85, f(a, g) {
       const K = [[0, 8, 22], [0.28, 13, -18], [0.38, 27, 30], [0.62, 27, 30], [0.85, 8, 22]];
@@ -562,26 +574,32 @@
       base(0, 0); this.color(c);
       this.bw = bw * s; this.bh = bh * s; this.gy = gy * s;
     }
+    emote(kind) { this.emo = { kind, t: 0 }; }
     draw(g) {
       if (this.dead) return;
       if (this.wisps.length) {
+        const sp = SPR.wisp;
         for (const w of this.wisps) {
-          const a = Math.sin((Math.PI * w.t) / w.life) * 0.22, r = w.r * (1 + w.t * 0.6) * this.s;
-          const x = this.x + w.x * this.s, y = this.y + w.y * this.s;
-          const rg = g.createRadialGradient(x, y, 0, x, y, r);
-          rg.addColorStop(0, `rgba(70,40,90,${a})`); rg.addColorStop(1, "rgba(70,40,90,0)");
-          g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+          const a = Math.sin((Math.PI * w.t) / w.life) * 0.5, r = w.r * (1 + w.t * 0.6) * this.s;
+          g.globalAlpha = a; g.drawImage(sp, this.x + w.x * this.s - r, this.y + w.y * this.s - r, r * 2, r * 2);
         }
+        g.globalAlpha = 1;
       }
       this.render(k);
       const x0 = this.x - this.bw / 2, y0 = this.y - this.bh + this.gy;
-      const sa = env.shadowA * (1 - this.fogMix);
-      if (sa > 0.01 && this.layer !== "shop") {
-        const r = 30 * this.s, sx = this.x - env.lx * 10 * this.s;
-        const gr = g.createRadialGradient(sx, this.y, 1, sx, this.y, r);
-        gr.addColorStop(0, `rgba(20,16,20,${sa})`); gr.addColorStop(1, "rgba(20,16,20,0)");
-        g.save(); g.translate(0, this.y); g.scale(1, 0.18); g.translate(0, -this.y);
-        g.fillStyle = gr; g.beginPath(); g.arc(sx, this.y, r, 0, TAU); g.fill(); g.restore();
+      const sa = (env.shadowA + 0.12) * (1 - this.fogMix);
+      if (this.layer !== "shop" && sa > 0.01) {
+        // 接触阴影：脚下一团实影 + 顺光方向拖出的长影
+        const r = 30 * this.s;
+        g.globalAlpha = Math.min(1, sa * 1.6);
+        g.drawImage(SPR.shadow, this.x - r * 0.8, this.y - r * 0.13, r * 1.6, r * 0.26);
+        const len = env.shadowA * 3.2 * (1 - this.fogMix);
+        if (len > 0.05) {
+          const sx = this.x - env.lx * 26 * this.s * (1 + len);
+          g.globalAlpha = Math.min(1, len * 0.7);
+          g.drawImage(SPR.shadow, Math.min(sx, this.x) - r * 0.6, this.y - r * 0.12, Math.abs(sx - this.x) + r * 1.2, r * 0.24);
+        }
+        g.globalAlpha = 1;
       }
       if (env.wet > 0.05 && this.layer !== "shop") {
         g.save(); g.globalAlpha = 0.22 * env.wet * (1 - this.fogMix);
@@ -589,83 +607,263 @@
         g.drawImage(this.cv, x0, y0, this.bw, this.bh); g.restore();
       }
       g.drawImage(this.cv, x0, y0, this.bw, this.bh);
+      if (this.emo) this.drawEmote(g);
+    }
+    // 小表情：墨笔点几下（喜 / 怒 / 惊 / 数钱）
+    drawEmote(g) {
+      const e = this.emo; e.t += dtG;
+      const life = 1.5; if (e.t > life) { this.emo = null; return; }
+      const P = this.P, s = this.s;
+      const hx = this.x + P.head[0] * s * this.faceS, hy = this.y + P.head[1] * s - 26 * s;
+      const pop = Math.min(1, e.t / 0.15), fade = e.t > life - 0.35 ? (life - e.t) / 0.35 : 1;
+      const up = -6 * ease(Math.min(1, e.t / 0.5));
+      g.save(); g.translate(hx + 10 * this.faceS * s, hy + up); g.scale(s * (0.6 + 0.4 * pop), s * (0.6 + 0.4 * pop));
+      g.globalAlpha = fade; g.lineCap = "round"; g.lineJoin = "round";
+      if (e.kind === "happy") {
+        g.strokeStyle = "#e9b949"; g.lineWidth = 2.6;
+        for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + (i - 2) * 0.5, r0 = 7, r1 = 15 + (i % 2) * 4;
+          g.beginPath(); g.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); g.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); g.stroke(); }
+        g.fillStyle = "#b83a2e"; g.beginPath(); g.arc(0, -2, 3.2, 0, TAU); g.fill();
+      } else if (e.kind === "angry") {
+        const j = Math.sin(e.t * 40) * 1.2;
+        g.strokeStyle = "#b83a2e"; g.lineWidth = 2.8;
+        for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2 + 0.785); g.beginPath(); g.moveTo(3 + j, 0); g.quadraticCurveTo(7, -3, 10 + j, 0); g.stroke(); g.restore(); }
+        g.strokeStyle = "rgba(25,20,28,0.85)"; g.lineWidth = 1.6; g.beginPath();
+        for (let i = 0; i <= 10; i++) { const x = -14 + i * 2.8, y = -16 + (i % 2 ? -3 : 3); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+      } else if (e.kind === "shock") {
+        g.fillStyle = "rgba(25,20,28,0.9)";
+        for (let i = 0; i < 2; i++) { const x = i * 9 - 4; g.beginPath(); g.moveTo(x - 2.6, -22); g.lineTo(x + 2.6, -22); g.lineTo(x + 0.9, -6); g.lineTo(x - 0.9, -6); g.fill();
+          g.beginPath(); g.arc(x, -1, 1.9, 0, TAU); g.fill(); }
+      } else if (e.kind === "coin") {
+        g.fillStyle = "#e0bf5e"; g.strokeStyle = "#8a6a22"; g.lineWidth = 1;
+        for (let i = 0; i < 3; i++) { const yy = -4 - i * 7 - Math.max(0, Math.sin(e.t * 9 - i)) * 3; g.beginPath(); g.ellipse(0, yy, 6, 2.6, 0, 0, TAU); g.fill(); g.stroke(); }
+      }
+      g.restore();
     }
   }
 
+  // ================= 预渲染贴图（只画一次，按环境色染色复用） =================
+  const mkCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  function radialSprite(size, stops) {
+    const c = mkCanvas(size, size), g = c.getContext("2d"), r = size / 2;
+    const gr = g.createRadialGradient(r, r, 0, r, r, r);
+    stops.forEach(([o, col]) => gr.addColorStop(o, col));
+    g.fillStyle = gr; g.fillRect(0, 0, size, size);
+    return c;
+  }
+  const SPR = {
+    blob: radialSprite(64, [[0, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]]),
+    shadow: radialSprite(64, [[0, "rgba(16,12,18,0.85)"], [0.55, "rgba(16,12,18,0.4)"], [1, "rgba(16,12,18,0)"]]),
+    glow: radialSprite(128, [[0, "rgba(255,170,90,1)"], [0.35, "rgba(255,150,70,0.45)"], [1, "rgba(255,140,60,0)"]]),
+    coinGlow: radialSprite(48, [[0, "rgba(255,220,130,0.45)"], [1, "rgba(255,220,130,0)"]]),
+    fly: radialSprite(32, [[0, "rgba(255,250,200,1)"], [0.25, "rgba(220,240,140,0.6)"], [1, "rgba(200,230,120,0)"]]),
+    wisp: radialSprite(48, [[0, "rgba(70,40,90,0.45)"], [1, "rgba(70,40,90,0)"]]),
+  };
+  // 雾带：可横向无缝平铺的柔光团
+  SPR.mist = (() => {
+    const w = 512, h = 96, c = mkCanvas(w, h), g = c.getContext("2d"), r = mulberry(4242);
+    for (let i = 0; i < 46; i++) {
+      const x = r() * w, y = h * (0.35 + r() * 0.3), rr = 18 + r() * 46, a = 0.12 + r() * 0.22;
+      for (const ox of [-w, 0, w]) {
+        const gr = g.createRadialGradient(x + ox, y, 0, x + ox, y, rr);
+        gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.save(); g.translate(0, y); g.scale(1, 0.45); g.translate(0, -y); g.fillStyle = gr; g.fillRect(x + ox - rr, y - rr, rr * 2, rr * 2); g.restore();
+      }
+    }
+    return c;
+  })();
+  // 远处雨幕：细密斜线，平铺滚动，便宜地加厚雨势
+  SPR.rain = (() => {
+    const w = 128, h = 256, c = mkCanvas(w, h), g = c.getContext("2d"), r = mulberry(77);
+    g.strokeStyle = "rgba(230,238,245,0.55)"; g.lineWidth = 0.7; g.lineCap = "round";
+    for (let i = 0; i < 90; i++) {
+      const x = r() * w, y = r() * h, l = 10 + r() * 18;
+      for (const oy of [-h, 0, h]) { g.beginPath(); g.moveTo(x, y + oy); g.lineTo(x - l * 0.16, y + oy - l); g.stroke(); }
+    }
+    return c;
+  })();
+  // 前景：墨竹（压在画面左下，行人从它后面走过）
+  const FG = { x0: -40, y0: G - 230, w: 150, h: 560, sc: 3 };
+  SPR.bamboo = (() => {
+    const c = mkCanvas(FG.w * FG.sc, FG.h * FG.sc), g = c.getContext("2d"), r = mulberry(1234);
+    g.scale(FG.sc, FG.sc); g.translate(-FG.x0, -FG.y0);
+    g.fillStyle = g.strokeStyle = "#000"; g.lineCap = "round";
+    const leaf = (x, y, an, len, wd) => {
+      g.save(); g.translate(x, y); g.rotate(an);
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.35, -wd, len, 0); g.quadraticCurveTo(len * 0.4, wd * 0.55, 0, 0); g.fill();
+      g.restore();
+    };
+    const stalks = [[-14, 7, -0.05, G - 210], [12, 5.5, 0.06, G - 150], [36, 4.2, 0.12, G - 80], [-30, 6, -0.02, G - 250]];
+    stalks.forEach(([bx, wd, lean, topY], si) => {
+      const bottom = FG.y0 + FG.h, segs = 7;
+      let x = bx, y = bottom;
+      const segH = (bottom - topY) / segs;
+      for (let i = 0; i < segs; i++) {
+        const nx = x + lean * segH, ny = y - segH;
+        g.lineWidth = wd * (1 - i * 0.06); g.beginPath(); g.moveTo(x, y - 1.5); g.lineTo(nx, ny + 1.5); g.stroke();
+        g.lineWidth = wd * 1.25; g.beginPath(); g.moveTo(nx - wd * 0.7, ny); g.lineTo(nx + wd * 0.7, ny); g.stroke();
+        if (i >= 2 && r() < 0.8) {
+          const side = r() < 0.5 ? -1 : 1, bl = 18 + r() * 26;
+          g.lineWidth = 1.2; g.beginPath(); g.moveTo(nx, ny); const ex = nx + side * bl, ey = ny - bl * 0.45; g.quadraticCurveTo(nx + side * bl * 0.5, ny - bl * 0.35, ex, ey); g.stroke();
+          const n = 3 + Math.floor(r() * 3);
+          for (let j = 0; j < n; j++) leaf(ex, ey, (side > 0 ? 0.35 : Math.PI - 0.35) + (j - n / 2) * 0.42 + (r() - 0.5) * 0.3, 22 + r() * 16, 3.6 + r() * 1.6);
+        }
+        x = nx; y = ny;
+      }
+      for (let j = 0; j < 5; j++) leaf(x, y, -Math.PI / 2 + (j - 2) * 0.55 + (r() - 0.5) * 0.2 + (si % 2 ? 0.4 : -0.3), 24 + r() * 14, 3.8);
+    });
+    // 脚下几丛草和一块石头
+    for (let i = 0; i < 9; i++) leaf(-30 + i * 11, FG.y0 + FG.h - 260 + (i % 3) * 6, -Math.PI / 2 + (r() - 0.5) * 1.3, 26 + r() * 20, 2.6);
+    return c;
+  })();
+  // 墨点飞溅（大额理赔时）
+  function makeSplat(seed) {
+    const S = 256, c = mkCanvas(S, S), g = c.getContext("2d"), r = mulberry(seed), m = S / 2;
+    g.fillStyle = g.strokeStyle = "#000"; g.lineCap = "round";
+    // 主墨团：不规则的一摊
+    g.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const an = (i / 40) * TAU, rr = 34 + noise(i * 0.7 + seed) * 22 + (r() < 0.15 ? r() * 18 : 0);
+      const x = m + Math.cos(an) * rr, y = m + Math.sin(an) * rr * 0.85;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.closePath(); g.fill();
+    // 甩出去的几道墨（偏一个方向）
+    const dir = r() * TAU;
+    for (let i = 0; i < 7; i++) {
+      const an = dir + (r() - 0.5) * 1.6, d0 = 30, d1 = 60 + r() * 55;
+      const steps = 8;
+      for (let k = 0; k < steps; k++) {
+        const u = k / steps, d = lerp(d0, d1, u), w = lerp(9 + r() * 4, 1.5, u);
+        g.beginPath(); g.arc(m + Math.cos(an) * d, m + Math.sin(an) * d, w / 2, 0, TAU); g.fill();
+      }
+      g.beginPath(); g.arc(m + Math.cos(an) * (d1 + 8 + r() * 12), m + Math.sin(an) * (d1 + 8 + r() * 12), 2 + r() * 4, 0, TAU); g.fill();
+    }
+    // 四散的小墨点
+    for (let i = 0; i < 34; i++) {
+      const an = r() * TAU, d = 50 + Math.pow(r(), 0.7) * 72;
+      g.beginPath(); g.arc(m + Math.cos(an) * d, m + Math.sin(an) * d, 0.8 + Math.pow(r(), 2) * 5, 0, TAU); g.fill();
+    }
+    return c;
+  }
+  SPR.splats = [makeSplat(11), makeSplat(29)];
+  // 按颜色染色（颜色变化不大就复用）
+  function tinted(mask, col) {
+    let e = mask._tint;
+    if (!e) { const cv2 = mkCanvas(mask.width, mask.height); e = mask._tint = { cv: cv2, c: cv2.getContext("2d"), col: [-99, 0, 0] }; }
+    if (Math.abs(e.col[0] - col[0]) + Math.abs(e.col[1] - col[1]) + Math.abs(e.col[2] - col[2]) > 4) {
+      const c = e.c; c.globalCompositeOperation = "copy"; c.drawImage(mask, 0, 0);
+      c.globalCompositeOperation = "source-in"; c.fillStyle = rgb(col); c.fillRect(0, 0, mask.width, mask.height);
+      c.globalCompositeOperation = "source-over"; e.col[0] = col[0]; e.col[1] = col[1]; e.col[2] = col[2];
+    }
+    return e.cv;
+  }
+  // 渐变缓存：环境色不变就不重建
+  const gcache = {};
+  function cached(key, ver, build) { const e = gcache[key]; if (e && e.v === ver) return e.g; const gr = build(); gcache[key] = { v: ver, g: gr }; return gr; }
+
   // ================= 场景元素 =================
   const MOUNT = [
-    { base: 312, amp: 132, f: 0.0065, seed: 3.1, par: 0.04 },
-    { base: 340, amp: 92, f: 0.0095, seed: 9.7, par: 0.08 },
-    { base: 366, amp: 62, f: 0.014, seed: 21.3, par: 0.14 },
-    { base: 392, amp: 40, f: 0.02, seed: 40.9, par: 0.22 },
+    { base: 312, amp: 132, f: 0.0065, seed: 3.1, par: 0.95 },
+    { base: 340, amp: 92, f: 0.0095, seed: 9.7, par: 0.85 },
+    { base: 366, amp: 62, f: 0.014, seed: 21.3, par: 0.72 },
+    { base: 392, amp: 40, f: 0.02, seed: 40.9, par: 0.6 },
   ];
+  // 山形只算一次，存成 Path2D，摇镜头时整体平移
+  MOUNT.forEach((m) => {
+    const fill = new Path2D(), ridgeLine = new Path2D();
+    fill.moveTo(-60, WORLD_H + 400);
+    for (let x = -60; x <= W + 60; x += 3) {
+      const y = m.base - m.amp * ridge(x * m.f + m.seed);
+      fill.lineTo(x, y); x === -60 ? ridgeLine.moveTo(x, y + 0.6) : ridgeLine.lineTo(x, y + 0.6);
+    }
+    fill.lineTo(W + 60, WORLD_H + 400); fill.closePath();
+    m.fill = fill; m.line = ridgeLine; m.pagodaY = m.base - m.amp * ridge(150 * m.f + m.seed);
+  });
   const clouds = Array.from({ length: 7 }, (_, i) => {
     const r = mulberry(100 + i);
     return { x: r() * 520 - 60, y: -20 + r() * 200, w: 70 + r() * 90, sp: 3 + r() * 5,
       puffs: Array.from({ length: 6 }, () => [r() * 2 - 1, r() * 0.6 - 0.3, 0.35 + r() * 0.45]) };
   });
-  const stars = Array.from({ length: 70 }, (_, i) => { const r = mulberry(300 + i); return [r() * W, -160 + r() * 420, r() * 1.1 + 0.3, r() * TAU]; });
+  const stars = Array.from({ length: 90 }, (_, i) => { const r = mulberry(300 + i); return [r() * W, -260 + r() * 520, r() * 1.1 + 0.3, r() * TAU]; });
   const willow = Array.from({ length: 16 }, (_, i) => {
     const r = mulberry(500 + i);
     return { x: -12 + r() * 120, y: -6 + r() * 20, len: 50 + r() * 120, ph: r() * TAU, w: 0.8 + r() * 0.6, a: 0.45 + r() * 0.5 };
   });
+  const willowPts = new Float32Array(30);
   const birds = Array.from({ length: 5 }, (_, i) => ({ dx: i * 14 + (i % 2) * 6, dy: (i % 3) * 7 - i * 1.5, ph: i * 1.3 }));
   const motes = Array.from({ length: 34 }, (_, i) => { const r = mulberry(900 + i); return { x: r() * 260, y: 120 + r() * 300, p: r() * TAU, s: 0.6 + r() * 1.3 }; });
-  const drops = Array.from({ length: 320 }, () => newDrop(true));
-  const splashes = [];
-  function newDrop(init) {
+  const flies = Array.from({ length: 22 }, (_, i) => { const r = mulberry(1500 + i); return { x: r() * 250, y: 370 + r() * 110, p: r() * TAU, s: 0.6 + r() * 0.8 }; });
+  const drops = Array.from({ length: 320 }, () => ({ x: 0, y: 0, z: 0, landY: 0 }));
+  drops.forEach((d) => resetDrop(d, true));
+  const SPL_N = 90, splashes = Array.from({ length: SPL_N }, () => ({ x: 0, y: 0, t: 9, z: 0 }));
+  let splI = 0;
+  function resetDrop(d, init) {
     const z = 0.25 + Math.random() * 0.75;
-    return { x: Math.random() * (W + 120) - 60, y: init ? -dy + Math.random() * H : -dy - 20 - Math.random() * 80, z,
-      landY: z < 0.55 ? 420 + (z - 0.25) * 60 : 430 + (z - 0.55) * 240 };
+    d.x = Math.random() * (W + 120) - 60; d.y = init ? -dy + Math.random() * H : -dy - 20 - Math.random() * 80; d.z = z;
+    d.landY = z < 0.55 ? 420 + (z - 0.25) * 60 : 430 + (z - 0.55) * 300;
   }
-  let T = 0, flash = 0, wind = 0, dtG = 0;
-  const cam = () => Math.sin(T * 0.05) * 10;
+  let T = 0, flash = 0, wind = 0, dtG = 0, camX = 0, shakeA = 0, shX = 0, shY = 0;
+  const bolt = new Float32Array(26); let boltT = 0;
+  const splats = [];
 
   function drawSky(g) {
-    const gr = g.createLinearGradient(0, 0, 0, 400);
-    gr.addColorStop(0, rgb(env.skyTop)); gr.addColorStop(1, rgb(env.skyBot));
-    g.fillStyle = gr; g.fillRect(0, -dy - 2, W, H + 4);
+    const top = -dy - 2;
+    g.fillStyle = cached("sky", envVer * 4096 + Math.round(top), () => {
+      const gr = g.createLinearGradient(0, Math.min(0, top), 0, 400);
+      gr.addColorStop(0, rgb(mix(env.skyTop, [0, 0, 0], 0.12))); gr.addColorStop(0.35, rgb(env.skyTop)); gr.addColorStop(1, rgb(env.skyBot));
+      return gr;
+    });
+    g.fillRect(0, top, W, H + 4);
     if (env.stars > 0.02) {
-      for (const [x, y, r, p] of stars) { g.fillStyle = `rgba(240,240,255,${env.stars * (0.35 + 0.35 * Math.sin(T * 1.3 + p))})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+      g.fillStyle = "rgb(240,240,255)";
+      for (const [x, y, r, p] of stars) { g.globalAlpha = env.stars * (0.35 + 0.35 * Math.sin(T * 1.3 + p)); g.fillRect(x - r, y - r, r * 2, r * 2); }
+      g.globalAlpha = 1;
     }
+    const sx = env.sunX + camX, sy = env.sunY;
     if (env.sunA > 0.01) {
-      const sx = env.sunX, sy = env.sunY;
-      const r = g.createRadialGradient(sx, sy, 0, sx, sy, 230);
-      r.addColorStop(0, rgb(env.sun, 0.55 * env.sunA)); r.addColorStop(0.25, rgb(env.sun, 0.18 * env.sunA)); r.addColorStop(1, rgb(env.sun, 0));
-      g.fillStyle = r; g.fillRect(sx - 230, sy - 230, 460, 460);
+      g.fillStyle = cached("sun", envVer, () => {
+        const r = g.createRadialGradient(0, 0, 0, 0, 0, 230);
+        r.addColorStop(0, rgb(env.sun, 0.55 * env.sunA)); r.addColorStop(0.25, rgb(env.sun, 0.18 * env.sunA)); r.addColorStop(1, rgb(env.sun, 0));
+        return r;
+      });
+      g.save(); g.translate(sx, sy); g.fillRect(-230, -230, 460, 460); g.restore();
       g.fillStyle = rgb(env.sun, env.sunA); g.beginPath(); g.arc(sx, sy, 17 - env.stars * 5, 0, TAU); g.fill();
     }
-    for (const cl of clouds) {
-      cl.x += cl.sp * (1 + env.rain) * dtG; if (cl.x - cl.w > W + 40) cl.x = -cl.w - 40;
-      for (const [px, py, pr] of cl.puffs) {
-        const cx = cl.x + px * cl.w, cy = cl.y + py * cl.w * 0.5, rr = pr * cl.w * (1 + env.rain * 0.4);
-        const rg = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
-        rg.addColorStop(0, rgb(env.cloud, 0.32 * env.cloudA)); rg.addColorStop(1, rgb(env.cloud, 0));
-        g.fillStyle = rg; g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+    const cl = tinted(SPR.blob, env.cloud);
+    g.globalAlpha = 0.32 * env.cloudA;
+    for (const c of clouds) {
+      c.x += c.sp * (1 + env.rain) * dtG; if (c.x - c.w > W + 40) c.x = -c.w - 40;
+      for (const [px, py, pr] of c.puffs) {
+        const cx = c.x + px * c.w + camX * 0.9, cy = c.y + py * c.w * 0.5, rr = pr * c.w * (1 + env.rain * 0.4);
+        g.drawImage(cl, cx - rr, cy - rr, rr * 2, rr * 2);
       }
     }
+    g.globalAlpha = 1;
+  }
+  function mistBand(g, y, h, speed, alpha, par) {
+    if (alpha < 0.01) return;
+    const tex = tinted(SPR.mist, env.fog), w = 560;
+    let x = -((T * speed) % w) + camX * par - w;
+    g.globalAlpha = Math.min(1, alpha);
+    for (; x < W + 10; x += w) g.drawImage(tex, x, y - h / 2, w, h);
+    g.globalAlpha = 1;
   }
   function drawMountains(g) {
     MOUNT.forEach((m, i) => {
       const col = [env.m0, env.m1, env.m2, env.m3][i];
-      const top = m.base - m.amp, off = cam() * m.par * 10;
-      g.beginPath(); g.moveTo(-20, WORLD_H);
-      const pts = [];
-      for (let x = -20; x <= W + 20; x += 3) { const y = m.base - m.amp * ridge((x + off) * m.f + m.seed); pts.push([x, y]); g.lineTo(x, y); }
-      g.lineTo(W + 20, WORLD_H); g.closePath();
-      const gr = g.createLinearGradient(0, top, 0, m.base + 34);
-      gr.addColorStop(0, rgb(col)); gr.addColorStop(0.55, rgb(mix(col, env.fog, 0.45))); gr.addColorStop(1, rgb(env.fog));
-      g.fillStyle = gr; g.fill();
-      g.strokeStyle = rgb(mix(col, [20, 20, 28], 0.35), 0.35); g.lineWidth = 1.1;
-      g.beginPath(); pts.forEach(([x, y], n) => (n ? g.lineTo(x, y + 0.6) : g.moveTo(x, y + 0.6))); g.stroke();
-      if (i === 1) drawPagoda(g, 150 - off * 0.2, m.base - m.amp * ridge((150 + off) * m.f + m.seed), col);
-      if (i < 3) {
-        const my = m.base + 8, mx = ((T * (6 + i * 3) + i * 140) % (W + 400)) - 200;
-        const rg = g.createRadialGradient(mx, my, 0, mx, my, 220);
-        rg.addColorStop(0, rgb(env.fog, 0.55)); rg.addColorStop(1, rgb(env.fog, 0));
-        g.save(); g.translate(0, my); g.scale(1, 0.16); g.translate(0, -my);
-        g.fillStyle = rg; g.fillRect(mx - 220, my - 220, 440, 440); g.restore();
-      }
+      const top = m.base - m.amp, off = camX * m.par;
+      g.save(); g.translate(off, 0);
+      g.fillStyle = cached("m" + i, envVer, () => {
+        const gr = g.createLinearGradient(0, top, 0, m.base + 34);
+        gr.addColorStop(0, rgb(col)); gr.addColorStop(0.55, rgb(mix(col, env.fog, 0.45))); gr.addColorStop(1, rgb(env.fog));
+        return gr;
+      });
+      g.fill(m.fill);
+      g.strokeStyle = rgb(mix(col, [20, 20, 28], 0.35), 0.35); g.lineWidth = 1.1; g.stroke(m.line);
+      if (i === 1) drawPagoda(g, 150, m.pagodaY, col);
+      g.restore();
+      if (i < 3) mistBand(g, m.base + 6, 60 + i * 10, 5 + i * 3, env.mist * (0.9 - i * 0.15), m.par);
     });
   }
   function drawPagoda(g, x, y, col) {
@@ -697,42 +895,57 @@
       const wx = x + (w / (nwin + 1)) * (i + 1) - 3;
       g.fillStyle = lit > 0.05 ? rgb(mix(roof, [255, 190, 110], lit * 0.85)) : rgb(roof, 0.8);
       g.fillRect(wx, y - h * 0.4, 6, 7);
+      if (lit > 0.3) { g.globalCompositeOperation = "lighter"; g.globalAlpha = (lit - 0.3) * 0.5; g.drawImage(SPR.glow, wx - 9, y - h * 0.4 - 9, 24, 24); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
     }
     g.fillStyle = rgb(roof, 0.85); g.fillRect(x + w / 2 - 4, y - 12, 8, 12);
   }
   function drawVillage(g) {
-    const gr = g.createLinearGradient(0, 380, 0, 425);
-    gr.addColorStop(0, rgb(mix(env.field, env.fog, 0.5))); gr.addColorStop(1, rgb(env.field));
-    g.fillStyle = gr; g.fillRect(0, 384, W, 44);
-    const off = cam() * 0.35, lit = clamp(env.lamp - 0.2, 0, 1);
+    g.fillStyle = cached("field", envVer, () => {
+      const gr = g.createLinearGradient(0, 380, 0, 425);
+      gr.addColorStop(0, rgb(mix(env.field, env.fog, 0.5))); gr.addColorStop(1, rgb(env.field));
+      return gr;
+    });
+    g.fillRect(0, 384, W, 44);
+    const off = camX * 0.45, lit = clamp(env.lamp - 0.2, 0, 1);
     house(g, 10 + off, 404, 58, 34, 0.55, lit);
     house(g, 196 + off, 402, 50, 30, 0.6, lit * 0.6);
+    mistBand(g, 400, 46, 9, env.mist * 0.55, 0.45);
     house(g, 60 + off, 414, 66, 44, 0.4, lit);
     house(g, 138 + off, 416, 52, 38, 0.38, lit * 0.8);
   }
+  const ROWS = [430, 441, 455, 473, 497, 528, 568, 622, 692, 782, 900, 1050];
+  const PUDDLES = [[60, 492, 34], [170, 516, 46], [300, 500, 30], [110, 590, 70], [320, 640, 80]];
   function drawStreet(g) {
-    const gr = g.createLinearGradient(0, 422, 0, WORLD_H);
-    gr.addColorStop(0, rgb(mix(env.ground, env.fog, 0.3))); gr.addColorStop(1, rgb(env.ground2));
-    g.fillStyle = gr; g.fillRect(0, 422, W, WORLD_H - 422 + 4);
-    g.strokeStyle = rgb(mix(env.ground2, [20, 20, 25], 0.35), 0.35); g.lineWidth = 0.8;
-    const rows = [430, 441, 455, 473, 497, 528];
-    rows.forEach((y, i) => {
-      g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
-      if (i < rows.length - 1) {
-        const hgt = rows[i + 1] - y, wseg = hgt * 3.4;
-        for (let x = (i % 2) * wseg * 0.5; x < W; x += wseg) { g.beginPath(); g.moveTo(x, y); g.lineTo(x - hgt * 0.3, y + hgt); g.stroke(); }
-      }
+    const bottom = H - dy + 12;
+    g.fillStyle = cached("street", envVer * 4096 + Math.round(bottom), () => {
+      const gr = g.createLinearGradient(0, 422, 0, bottom);
+      gr.addColorStop(0, rgb(mix(env.ground, env.fog, 0.3))); gr.addColorStop(Math.min(1, 120 / (bottom - 422)), rgb(env.ground2));
+      gr.addColorStop(1, rgb(mix(env.ground2, [10, 8, 12], 0.55)));
+      return gr;
     });
+    g.fillRect(0, 422, W, bottom - 422);
+    g.strokeStyle = rgb(mix(env.ground2, [20, 20, 25], 0.35), 0.35); g.lineWidth = 0.8;
+    g.beginPath();
+    for (let i = 0; i < ROWS.length; i++) {
+      const y = ROWS[i]; if (y > bottom) break;
+      g.moveTo(0, y); g.lineTo(W, y);
+      if (i < ROWS.length - 1) {
+        const hgt = ROWS[i + 1] - y, wseg = hgt * 3.4;
+        for (let x = (i % 2) * wseg * 0.5; x < W + hgt; x += wseg) { g.moveTo(x, y); g.lineTo(x - hgt * 0.3, y + hgt); }
+      }
+    }
+    g.stroke();
     if (env.wet > 0.02) {
-      const sh = g.createLinearGradient(0, 430, 0, WORLD_H);
-      sh.addColorStop(0, rgb(env.skyBot, 0.35 * env.wet)); sh.addColorStop(1, rgb(env.skyBot, 0.05 * env.wet));
-      g.fillStyle = sh; g.fillRect(0, 430, W, WORLD_H - 430);
-      // 水洼
-      [[60, 492, 34], [170, 516, 46], [300, 500, 30]].forEach(([x, y, r]) => {
-        const pg = g.createRadialGradient(x, y, 0, x, y, r);
-        pg.addColorStop(0, rgb(env.skyTop, 0.5 * env.wet)); pg.addColorStop(1, rgb(env.skyTop, 0));
-        g.save(); g.translate(0, y); g.scale(1, 0.22); g.translate(0, -y); g.fillStyle = pg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore();
+      g.fillStyle = cached("wet", envVer, () => {
+        const sh = g.createLinearGradient(0, 430, 0, 700);
+        sh.addColorStop(0, rgb(env.skyBot, 0.35 * env.wet)); sh.addColorStop(1, rgb(env.skyBot, 0.05 * env.wet));
+        return sh;
       });
+      g.fillRect(0, 430, W, bottom - 430);
+      const pc = tinted(SPR.blob, env.skyTop);
+      g.globalAlpha = 0.5 * env.wet;
+      for (const [x, y, r] of PUDDLES) g.drawImage(pc, x - r, y - r * 0.22, r * 2, r * 0.44);
+      g.globalAlpha = 1;
     }
   }
   // 店面（后半：墙、室内；前半：柜台）
@@ -740,9 +953,7 @@
   function drawShopBack(g) {
     const wall = mix(env.wall, env.fog, 0.04), dark = mix([40, 30, 28], env.fog, 0.05), roof = mix(env.roof, [0, 0, 0], 0.2);
     g.fillStyle = rgb(wall); g.fillRect(250, 118, 160, 100);
-    const shade = g.createLinearGradient(250, 0, 410, 0);
-    shade.addColorStop(0, "rgba(0,0,0,0)"); shade.addColorStop(1, "rgba(0,0,0,0.12)");
-    g.fillStyle = shade; g.fillRect(250, 118, 160, 100);
+    g.fillStyle = "rgba(0,0,0,0.06)"; g.fillRect(330, 118, 80, 100);
     for (let i = 0; i < 3; i++) {
       const xx = 250 + i * 12, yy = 118 - (i + 1) * 13;
       g.fillStyle = rgb(wall); g.fillRect(xx, yy, 13, 118 - yy);
@@ -754,45 +965,49 @@
     for (let i = 0; i < 9; i++) g.fillRect(292 + i * 13 + (i % 3) * 3, 76, 2 + (i % 2), 40 + ((i * 13) % 50));
     g.fillStyle = rgb(dark); g.fillRect(266, 236, 146, 204);
     const lampA = 0.25 + env.lamp * 0.75;
-    const ig = g.createRadialGradient(335, 330, 10, 335, 330, 140);
-    ig.addColorStop(0, `rgba(255,186,108,${0.85 * lampA})`); ig.addColorStop(0.6, `rgba(170,90,48,${0.45 * lampA})`); ig.addColorStop(1, "rgba(60,30,20,0)");
-    g.fillStyle = ig; g.fillRect(266, 236, 146, 204);
+    g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.75 * lampA;
+    g.drawImage(SPR.glow, 335 - 150, 330 - 150, 300, 300);
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
     g.fillStyle = "rgba(28,18,16,0.85)";
-    [276, 314].forEach((y) => g.fillRect(280, y, 126, 3));
-    [[290, 262, 10, 14], [306, 266, 14, 10], [330, 258, 8, 18], [350, 264, 22, 12], [384, 260, 10, 16],
-     [292, 300, 18, 14], [322, 296, 10, 18], [344, 302, 16, 12], [372, 298, 12, 16]].forEach(([x, y, w, h]) => {
-      g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, TAU); g.fill(); });
+    g.fillRect(280, 276, 126, 3); g.fillRect(280, 314, 126, 3);
+    g.beginPath();
+    for (const [x, y, w, h] of SHELF) { g.moveTo(x + w, y + h / 2); g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, TAU); }
+    g.fill();
   }
+  const SHELF = [[290, 262, 10, 14], [306, 266, 14, 10], [330, 258, 8, 18], [350, 264, 22, 12], [384, 260, 10, 16],
+    [292, 300, 18, 14], [322, 296, 10, 18], [344, 302, 16, 12], [372, 298, 12, 16]];
   let coinCount = 8, coinShown = 8, sealFlash = 0;
+  const SIGN_FONT = '600 14px "Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif';
   function drawShopFront(g) {
     const roof = mix(env.roof, [0, 0, 0], 0.2), lampA = 0.25 + env.lamp * 0.75;
     g.fillStyle = rgb(mix([58, 36, 28], env.fog, 0.03)); g.fillRect(258, 222, 10, 218); g.fillRect(404, 222, 8, 218);
     g.fillStyle = rgb(roof);
     g.beginPath(); g.moveTo(236, 226); g.quadraticCurveTo(246, 222, 254, 210); g.lineTo(410, 206); g.lineTo(410, 226); g.closePath(); g.fill();
     g.strokeStyle = rgb(mix(roof, [255, 255, 255], 0.12)); g.lineWidth = 1;
-    for (let x = 258; x < 410; x += 7) { g.beginPath(); g.moveTo(x, 210); g.lineTo(x, 224); g.stroke(); }
+    g.beginPath(); for (let x = 258; x < 410; x += 7) { g.moveTo(x, 210); g.lineTo(x, 224); } g.stroke();
+    // 檐口受光
+    g.fillStyle = rgb(env.rim, 0.25 * env.rimA); g.fillRect(250, 206, 160, 1.2);
     g.fillStyle = rgb(mix(roof, [0, 0, 0], 0.3)); g.fillRect(250, 224, 160, 4);
     g.fillStyle = "#17151b"; g.fillRect(286, 236, 104, 26);
     g.strokeStyle = "#b8963e"; g.lineWidth = 1.2; g.strokeRect(289, 239, 98, 20);
-    const tg = g.createLinearGradient(0, 240, 0, 258); tg.addColorStop(0, "#f2d98c"); tg.addColorStop(1, "#b88a34");
-    g.fillStyle = tg; g.font = '600 14px "Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif'; g.textBaseline = "middle"; g.textAlign = "center";
-    "晴雨保险行".split("").forEach((ch, i) => g.fillText(ch, 304 + i * 17, 249.5));
+    g.fillStyle = cached("signTxt", 0, () => { const tg = g.createLinearGradient(0, 240, 0, 258); tg.addColorStop(0, "#f2d98c"); tg.addColorStop(1, "#b88a34"); return tg; });
+    g.font = SIGN_FONT; g.textBaseline = "middle"; g.textAlign = "center";
+    for (let i = 0; i < 5; i++) g.fillText("晴雨保险行"[i], 304 + i * 17, 249.5);
     // 柜台
-    const cg = g.createLinearGradient(0, 380, 0, 440);
-    cg.addColorStop(0, rgb(mix([120, 74, 48], env.fog, 0.03))); cg.addColorStop(1, "rgb(60,36,26)");
-    g.fillStyle = cg; g.fillRect(266, 384, 146, 56);
+    g.fillStyle = cached("counter", envVer, () => { const cg = g.createLinearGradient(0, 380, 0, 440); cg.addColorStop(0, rgb(mix([120, 74, 48], env.fog, 0.03))); cg.addColorStop(1, "rgb(60,36,26)"); return cg; });
+    g.fillRect(266, 384, 146, 56);
     g.fillStyle = "rgb(150,98,62)"; g.fillRect(262, 380, 150, 5);
     g.fillStyle = `rgba(255,200,130,${0.25 * lampA})`; g.fillRect(262, 380, 150, 1.5);
     g.strokeStyle = "rgba(0,0,0,0.25)"; g.lineWidth = 1;
-    for (let x = 290; x < 410; x += 30) { g.beginPath(); g.moveTo(x, 390); g.lineTo(x, 436); g.stroke(); }
+    g.beginPath(); for (let x = 290; x < 410; x += 30) { g.moveTo(x, 390); g.lineTo(x, 436); } g.stroke();
     // 算盘
     g.fillStyle = "#3a2418"; g.fillRect(278, 371, 34, 9);
     g.fillStyle = "#c9a646"; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(282 + i * 5.3, 375.5, 1.6, 0, TAU); g.fill(); }
     // 盖过章的保单
     if (sealFlash > 0) {
-      g.save(); g.globalAlpha = Math.min(1, sealFlash * 2);
+      g.globalAlpha = Math.min(1, sealFlash * 2);
       g.fillStyle = "#efe6cf"; g.fillRect(316, 372, 18, 8);
-      g.fillStyle = "#b83a2e"; g.fillRect(322, 373, 6, 6); g.restore();
+      g.fillStyle = "#b83a2e"; g.fillRect(322, 373, 6, 6); g.globalAlpha = 1;
     }
     // 钱堆：随金库增减
     coinShown += (coinCount - coinShown) * Math.min(1, dtG * 4);
@@ -805,40 +1020,39 @@
     g.fillStyle = rgb(mix(env.ground2, [30, 30, 30], 0.25)); g.fillRect(246, 440, 170, 6);
     g.fillStyle = rgb(mix(env.ground, [255, 255, 255], 0.1), 0.6); g.fillRect(246, 440, 170, 1);
   }
-  function lanternPos(L) {
+  function lanternPos(L, out) {
     const a = 0.07 * Math.sin(T * 1.3 + L.ph) + 0.04 * Math.sin(T * 2.9 + L.ph) + wind * 0.08;
-    return { a, cx: L.x + Math.sin(a) * 26, cy: L.y + Math.cos(a) * 26 };
+    out.a = a; out.cx = L.x + Math.sin(a) * 26; out.cy = L.y + Math.cos(a) * 26; return out;
   }
+  const LP = { a: 0, cx: 0, cy: 0 };
   function lanternBody(g, cx, cy, a, r, on) {
     g.save(); g.translate(cx, cy + r * 0.6); g.rotate(-a);
-    const body = g.createRadialGradient(-2, -2, 1, 0, 0, r * 1.1);
-    body.addColorStop(0, `rgb(255,${(150 + 80 * on) | 0},${(90 + 60 * on) | 0})`); body.addColorStop(1, `rgb(${(150 + 40 * on) | 0},32,26)`);
-    g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, r * 0.83, r, 0, 0, TAU); g.fill();
+    g.fillStyle = `rgb(${(170 + 60 * on) | 0},${(60 + 80 * on) | 0},${(40 + 40 * on) | 0})`;
+    g.beginPath(); g.ellipse(0, 0, r * 0.83, r, 0, 0, TAU); g.fill();
+    g.globalAlpha = 0.5 + on * 0.5; g.drawImage(SPR.glow, -r * 0.8, -r * 0.9, r * 1.5, r * 1.6); g.globalAlpha = 1;
     g.strokeStyle = "rgba(90,20,14,0.5)"; g.lineWidth = 0.7;
     for (let i = -1; i <= 1; i++) { g.beginPath(); g.ellipse(0, 0, Math.abs(i) * r * 0.5 + 1, r, 0, 0, TAU); g.stroke(); }
     g.fillStyle = "#211a16"; g.fillRect(-r * 0.42, -r * 1.17, r * 0.84, r * 0.25); g.fillRect(-r * 0.42, r * 0.92, r * 0.84, r * 0.25);
     g.strokeStyle = "#c9a646"; g.lineWidth = 0.8;
-    for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 1.5, r * 1.17); g.lineTo(i * 1.7 + Math.sin(T * 2 + i) * 0.8, r * 2); g.stroke(); }
+    g.beginPath(); for (let i = -2; i <= 2; i++) { g.moveTo(i * 1.5, r * 1.17); g.lineTo(i * 1.7 + Math.sin(T * 2 + i) * 0.8, r * 2); } g.stroke();
     g.restore();
   }
+  const FEST = Array.from({ length: 10 }, () => [0, 0]);
   function festPts() {
-    const pts = [];
-    for (let i = 0; i <= 9; i++) { const u = i / 9; const x = lerp(-10, 252, u), y = lerp(150, 214, u) + Math.sin(Math.PI * u) * 34 + Math.sin(T * 1.2 + i) * 1.2; pts.push([x, y]); }
-    return pts;
+    for (let i = 0; i <= 9; i++) { const u = i / 9; FEST[i][0] = lerp(-10, 252, u); FEST[i][1] = lerp(150, 214, u) + Math.sin(Math.PI * u) * 34 + Math.sin(T * 1.2 + i) * 1.2; }
+    return FEST;
   }
   function drawLanterns(g, glow) {
     const on = 0.4 + env.lamp * 0.6, ga = 0.18 + env.lamp * 0.6;
     for (const L of lanterns) {
-      const { a, cx, cy } = lanternPos(L);
+      const { a, cx, cy } = lanternPos(L, LP);
       if (glow) {
-        const r = g.createRadialGradient(cx, cy + 6, 0, cx, cy + 6, 70);
-        r.addColorStop(0, `rgba(255,170,90,${0.55 * ga})`); r.addColorStop(1, "rgba(255,140,60,0)");
-        g.fillStyle = r; g.fillRect(cx - 70, cy - 64, 140, 140);
+        const fl = 0.92 + 0.08 * Math.sin(T * 9 + L.ph * 3) * Math.sin(T * 5.3);
+        g.globalAlpha = 0.6 * ga * fl; g.drawImage(SPR.glow, cx - 80, cy - 74, 160, 160);
         if (env.wet > 0.05) {
-          const rr = g.createLinearGradient(0, 440, 0, 530);
-          rr.addColorStop(0, `rgba(255,170,90,${0.35 * env.wet * ga})`); rr.addColorStop(1, "rgba(255,170,90,0)");
-          g.fillStyle = rr; g.fillRect(cx - 6 + Math.sin(T * 3) * 1.5, 440, 12, 90);
+          g.globalAlpha = 0.32 * env.wet * ga; g.drawImage(SPR.glow, cx - 10 + Math.sin(T * 3) * 1.5, 440, 20, 110);
         }
+        g.globalAlpha = 1;
         continue;
       }
       g.strokeStyle = "#1c1816"; g.lineWidth = 1; g.beginPath(); g.moveTo(L.x, L.y); g.lineTo(cx, cy - 4); g.stroke();
@@ -847,8 +1061,8 @@
     if (env.fest > 0.02) {
       const pts = festPts();
       if (glow) {
-        g.globalAlpha = env.fest;
-        pts.forEach(([x, y], i) => { if (i % 2) { const r = g.createRadialGradient(x, y + 8, 0, x, y + 8, 30); r.addColorStop(0, `rgba(255,160,80,${0.45 * ga})`); r.addColorStop(1, "rgba(255,140,60,0)"); g.fillStyle = r; g.fillRect(x - 30, y - 22, 60, 60); } });
+        g.globalAlpha = env.fest * 0.45 * ga;
+        pts.forEach(([x, y], i) => { if (i % 2) g.drawImage(SPR.glow, x - 32, y - 22, 64, 64); });
         g.globalAlpha = 1; return;
       }
       g.globalAlpha = env.fest; g.strokeStyle = "#2a201c"; g.lineWidth = 0.9;
@@ -859,78 +1073,125 @@
     }
   }
   function drawWillow(g) {
-    const col = mix(env.willow, env.fog, 0.12);
-    g.strokeStyle = rgb(col, 0.92); g.lineCap = "round";
+    const col = mix(env.willow, env.fog, 0.08);
+    g.save(); g.translate(-camX * 0.6, -dy * 0 + Math.min(0, -dy));
+    g.strokeStyle = rgb(col, 0.95); g.lineCap = "round";
     g.lineWidth = 6; g.beginPath(); g.moveTo(-10, 30); g.quadraticCurveTo(50, 10, 120, -6); g.stroke();
     g.lineWidth = 3; g.beginPath(); g.moveTo(30, 18); g.quadraticCurveTo(70, 26, 150, 14); g.stroke();
     for (const s of willow) {
       g.strokeStyle = rgb(col, 0.92 * s.a);
       g.lineWidth = 0.8; g.beginPath(); g.moveTo(s.x, s.y);
-      const pts = [];
+      let n = 0;
       for (let u = 0; u <= 1.0001; u += 0.08) {
         const sw = (Math.sin(T * 0.9 * s.w + s.ph + u * 2.2) * (4 + wind * 10) + wind * 12) * u * u;
-        const x = s.x + sw, y = s.y + u * s.len; pts.push([x, y]); g.lineTo(x, y);
+        const x = s.x + sw, y = s.y + u * s.len; willowPts[n++] = x; willowPts[n++] = y; g.lineTo(x, y);
       }
       g.stroke();
       g.lineWidth = 1.7; g.beginPath();
-      for (let i = 2; i < pts.length; i++) {
-        const [x, y] = pts[i]; const sz = 1 - (i / pts.length) * 0.4;
+      const cnt = n / 2;
+      for (let i = 2; i < cnt; i++) {
+        const x = willowPts[i * 2], y = willowPts[i * 2 + 1]; const sz = 1 - (i / cnt) * 0.4;
         if (i % 2) { g.moveTo(x - 0.5, y - 0.5); g.lineTo(x - 3.2 * sz, y + 3.5 * sz); }
         else { g.moveTo(x + 0.5, y - 0.5); g.lineTo(x + 3.2 * sz, y + 3.8 * sz); }
       }
       g.stroke();
     }
+    g.restore();
+  }
+  function drawBamboo(g) {
+    const col = mix(env.ink, [0, 0, 0], 0.25);
+    const tex = tinted(SPR.bamboo, col);
+    const sway = Math.sin(T * 0.8) * 0.012 + wind * 0.02 + Math.sin(T * 2.3) * 0.004;
+    const bx = FG.x0 - camX * 0.7, by = FG.y0 + FG.h;
+    g.save(); g.translate(bx, by); g.transform(1, 0, -sway, 1, 0, 0);
+    g.globalAlpha = 0.96; g.drawImage(tex, 0, -FG.h, FG.w, FG.h); g.globalAlpha = 1;
+    g.restore();
   }
   function drawBirds(g) {
     const a = (1 - clamp(env.rain, 0, 1)) * (1 - env.stars); if (a < 0.05) return;
-    const bx = ((T * 16) % (W + 200)) - 100, by = 150 + Math.sin(T * 0.3) * 10;
+    const bx = ((T * 16) % (W + 200)) - 100 + camX * 0.8, by = 150 + Math.sin(T * 0.3) * 10;
     g.strokeStyle = rgb(mix(env.m3, [0, 0, 0], 0.4), 0.7 * a); g.lineWidth = 1.2;
+    g.beginPath();
     for (const b of birds) {
       const x = bx + b.dx, y = by + b.dy, f = Math.sin(T * 7 + b.ph) * 3;
-      g.beginPath(); g.moveTo(x - 5, y - f); g.quadraticCurveTo(x - 2, y - 1, x, y); g.quadraticCurveTo(x + 2, y - 1, x + 5, y - f); g.stroke();
+      g.moveTo(x - 5, y - f); g.quadraticCurveTo(x - 2, y - 1, x, y); g.quadraticCurveTo(x + 2, y - 1, x + 5, y - f);
     }
+    g.stroke();
   }
   function drawBeams(g) {
     const a = env.sunA * env.beams; if (a < 0.02) return;
+    const sx = env.sunX + camX, sy = env.sunY;
     g.save(); g.globalCompositeOperation = "screen";
-    for (let i = 0; i < 4; i++) {
-      const an = 0.5 + i * 0.16 + Math.sin(T * 0.1 + i) * 0.02;
-      const len = 560, w0 = 6, w1 = 46 + i * 10;
-      const x2 = env.sunX + Math.cos(an) * len, y2 = env.sunY + Math.sin(an) * len, nx = -Math.sin(an), ny = Math.cos(an);
-      const gr = g.createLinearGradient(env.sunX, env.sunY, x2, y2);
-      gr.addColorStop(0, rgb(env.sun, 0.14 * a)); gr.addColorStop(1, rgb(env.sun, 0));
-      g.fillStyle = gr; g.beginPath();
-      g.moveTo(env.sunX + nx * w0, env.sunY + ny * w0); g.lineTo(x2 + nx * w1, y2 + ny * w1);
-      g.lineTo(x2 - nx * w1, y2 - ny * w1); g.lineTo(env.sunX - nx * w0, env.sunY - ny * w0); g.fill();
+    for (let i = 0; i < 5; i++) {
+      const an = 0.42 + i * 0.15 + Math.sin(T * 0.1 + i) * 0.03;
+      const len = 700, w0 = 6, w1 = 40 + i * 12 + Math.sin(T * 0.3 + i * 2) * 8;
+      g.fillStyle = cached("beam" + i, envVer, () => { const gr = g.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, rgb(env.sun, 0.16)); gr.addColorStop(1, rgb(env.sun, 0)); return gr; });
+      g.globalAlpha = Math.min(1, a * (0.7 + 0.3 * Math.sin(T * 0.4 + i * 1.7)));
+      g.save(); g.translate(sx, sy); g.rotate(an);
+      g.beginPath(); g.moveTo(0, -w0); g.lineTo(len, -w1); g.lineTo(len, w1); g.lineTo(0, w0); g.fill();
+      g.restore();
     }
+    g.fillStyle = rgb(env.sun);
     for (const m of motes) {
-      const x = m.x + Math.sin(T * 0.3 + m.p) * 12, y = m.y + Math.sin(T * 0.2 + m.p * 2) * 8;
-      g.fillStyle = rgb(env.sun, (0.25 + 0.25 * Math.sin(T * 1.5 + m.p)) * a);
-      g.beginPath(); g.arc(x, y, m.s, 0, TAU); g.fill();
+      const x = m.x + Math.sin(T * 0.3 + m.p) * 12 + camX * 0.3, y = m.y + Math.sin(T * 0.2 + m.p * 2) * 8;
+      g.globalAlpha = (0.25 + 0.25 * Math.sin(T * 1.5 + m.p)) * Math.min(1, a);
+      g.fillRect(x - m.s, y - m.s, m.s * 2, m.s * 2);
+    }
+    g.restore();
+  }
+  function drawFlies(g) {
+    const a = env.stars * (1 - clamp(env.rain, 0, 1)); if (a < 0.05) return;
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (const f of flies) {
+      const x = f.x + Math.sin(T * 0.4 * f.s + f.p) * 22 + camX * 0.3, y = f.y + Math.sin(T * 0.7 * f.s + f.p * 2) * 10;
+      g.globalAlpha = a * Math.max(0, Math.sin(T * 1.6 * f.s + f.p)) ** 2;
+      g.drawImage(SPR.fly, x - 6, y - 6, 12, 12);
     }
     g.restore();
   }
   function drawRain(g, dt) {
     const a = clamp(env.rain, 0, 1.6); if (a < 0.02) return;
-    const n = Math.floor(drops.length * clamp(a / 1.6, 0, 1) * 1.0 + 0.0);
-    g.lineCap = "round";
-    for (let i = 0; i < Math.max(n, a > 0.05 ? 80 : 0); i++) {
+    const al = clamp(a, 0, 1);
+    // 远处雨幕
+    const sheet = SPR.rain, sw = 128, sh = 256;
+    g.globalAlpha = 0.18 * al + 0.1 * Math.max(0, a - 1);
+    const ox = (T * 90) % sw, oy = (T * 700) % sh;
+    for (let x = -sw + ox - 40; x < W + 20; x += sw) for (let y = -dy - sh + oy; y < H - dy; y += sh) g.drawImage(sheet, x, y, sw, sh);
+    g.globalAlpha = 1;
+    const n = Math.max(Math.floor(drops.length * clamp(a / 1.6, 0, 1)), a > 0.05 ? 80 : 0);
+    g.lineCap = "round"; g.strokeStyle = g.fillStyle = "rgb(225,235,242)";
+    for (let i = 0; i < n; i++) {
       const d = drops[i]; const sp = 520 + 520 * d.z;
       d.x += sp * (0.16 + wind * 0.08) * dt; d.y += sp * dt;
       if (d.y > d.landY) {
-        if (d.z > 0.5 && Math.random() < 0.7) splashes.push({ x: d.x, y: d.landY, t: 0, z: d.z });
-        drops[i] = newDrop(false); continue;
+        if (d.z > 0.45 && Math.random() < 0.8) { const s = splashes[splI]; splI = (splI + 1) % SPL_N; s.x = d.x; s.y = d.landY; s.t = 0; s.z = d.z; }
+        resetDrop(d, false); continue;
       }
-      const l = 8 + 16 * d.z, al = clamp(a, 0, 1);
-      g.strokeStyle = `rgba(225,235,242,${(0.12 + 0.32 * d.z) * al})`; g.lineWidth = 0.5 + d.z * 0.9;
+      const l = 8 + 16 * d.z;
+      g.globalAlpha = (0.12 + 0.32 * d.z) * al; g.lineWidth = 0.5 + d.z * 0.9;
       g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - l * 0.16, d.y - l); g.stroke();
     }
-    for (let i = splashes.length - 1; i >= 0; i--) {
-      const s = splashes[i]; s.t += dt; if (s.t > 0.35) { splashes.splice(i, 1); continue; }
-      const u = s.t / 0.35, r = 2 + 7 * u * s.z;
-      g.strokeStyle = `rgba(225,235,242,${0.45 * (1 - u) * clamp(a, 0, 1)})`; g.lineWidth = 0.7;
+    g.lineWidth = 0.8;
+    for (const s of splashes) {
+      if (s.t > 0.4) continue;
+      s.t += dt;
+      const u = s.t / 0.4, r = 2 + 8 * u * s.z;
+      g.globalAlpha = 0.5 * (1 - u) * al;
       g.beginPath(); g.ellipse(s.x, s.y, r, r * 0.28, 0, 0, TAU); g.stroke();
+      // 溅起的小水珠
+      if (u < 0.6) { const h = Math.sin(Math.PI * u / 0.6) * 6 * s.z; g.fillRect(s.x - r * 0.6, s.y - h, 1.2, 1.2); g.fillRect(s.x + r * 0.5, s.y - h * 0.8, 1.2, 1.2); }
     }
+    g.globalAlpha = 1;
+  }
+  function drawBolt(g) {
+    if (boltT <= 0) return;
+    g.save(); g.globalCompositeOperation = "lighter";
+    g.strokeStyle = `rgba(235,240,255,${Math.min(1, boltT * 4).toFixed(3)})`; g.lineCap = "round"; g.lineJoin = "round";
+    for (const w of [5, 1.6]) {
+      g.lineWidth = w; g.globalAlpha = w > 2 ? 0.25 : 1;
+      g.beginPath(); g.moveTo(bolt[0], bolt[1]); for (let i = 2; i < bolt.length; i += 2) g.lineTo(bolt[i], bolt[i + 1]); g.stroke();
+    }
+    g.restore();
   }
   // 金币飞行
   const coinsFx = [];
@@ -941,9 +1202,7 @@
       if (u >= 1) { coinsFx.splice(i, 1); if (c.onLand) c.onLand(); continue; }
       const e = easeIO(u), x = lerp(c.x0, c.x1, e), y = lerp(c.y0, c.y1, e) - Math.sin(Math.PI * u) * c.arc;
       const sx = Math.abs(Math.cos(c.t * 9 + c.p));
-      const gl = g.createRadialGradient(x, y, 0, x, y, 12);
-      gl.addColorStop(0, "rgba(255,220,130,0.35)"); gl.addColorStop(1, "rgba(255,220,130,0)");
-      g.fillStyle = gl; g.fillRect(x - 12, y - 12, 24, 24);
+      g.drawImage(SPR.coinGlow, x - 14, y - 14, 28, 28);
       g.save(); g.translate(x, y); g.scale(0.25 + 0.75 * sx, 1);
       g.fillStyle = "#e0bf5e"; g.beginPath(); g.arc(0, 0, 5.5, 0, TAU); g.fill();
       g.strokeStyle = "#8a6a22"; g.lineWidth = 0.9; g.stroke(); g.strokeRect(-1.6, -1.6, 3.2, 3.2);
@@ -954,37 +1213,66 @@
     g.save(); g.setTransform(k, 0, 0, k, 0, 0);
     g.globalCompositeOperation = "soft-light"; g.fillStyle = rgb(env.grade, env.gradeA * 3); g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = "source-over";
-    if (flash > 0.01) { g.fillStyle = `rgba(235,240,255,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
-    const v = g.createRadialGradient(W / 2, H * 0.5, H * 0.32, W / 2, H * 0.5, Math.max(W, H) * 0.8);
-    v.addColorStop(0, "rgba(10,8,14,0)"); v.addColorStop(1, "rgba(10,8,14,0.5)");
-    g.fillStyle = v; g.fillRect(0, 0, W, H);
+    if (flash > 0.01) { g.fillStyle = `rgba(235,240,255,${(flash * 0.55).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+    // 墨溅
+    for (let i = splats.length - 1; i >= 0; i--) {
+      const s = splats[i]; s.t += dtG;
+      if (s.t > 2.6) { splats.splice(i, 1); continue; }
+      const grow = 1 - Math.pow(1 - Math.min(1, s.t / 0.14), 3), fade = s.t < 1.4 ? 1 : 1 - (s.t - 1.4) / 1.2;
+      g.save(); g.translate(s.x, s.y); g.rotate(s.rot); g.scale(s.sc * (0.55 + 0.45 * grow), s.sc * (0.55 + 0.45 * grow));
+      g.globalAlpha = 0.88 * fade; g.drawImage(tinted(SPR.splats[s.v], [16, 13, 19]), -128, -128 + Math.max(0, s.t - 0.6) * 10, 256, 256);
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = cached("vig", Math.round(H), () => {
+      const v = g.createRadialGradient(W / 2, H * 0.45, H * 0.3, W / 2, H * 0.5, Math.max(W, H) * 0.78);
+      v.addColorStop(0, "rgba(10,8,14,0)"); v.addColorStop(1, "rgba(10,8,14,0.55)");
+      return v;
+    });
+    g.fillRect(0, 0, W, H);
     g.restore();
-    if (grain) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.08; g.fillStyle = grain; g.fillRect(0, 0, cv.width, cv.height); g.restore(); }
+    if (grain) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.09; g.fillStyle = grain; g.fillRect(0, 0, cv.width, cv.height); g.restore(); }
   }
 
   // ================= 主循环 =================
   const figs = new Set();
+  const streetFigs = [];
+  const byY = (a, b) => a.y - b.y;
   let keeper = null, farWalker = null;
-  let last = 0;
+  let last = 0, idleCount = 6;
   function frame(now) {
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; dtG = dt; T += dt;
     stepEnv(dt);
     wind = 0.3 + 0.3 * Math.sin(T * 0.35) + clamp(env.rain, 0, 1.6) * 0.4;
     flash *= Math.exp(-dt * 5);
+    boltT -= dt;
     sealFlash = Math.max(0, sealFlash - dt * 0.6);
+    // 镜头：缓慢摇摆 + 上下取景过渡 + 震屏
+    camX = Math.sin(T * 0.13) * 5 + Math.sin(T * 0.051 + 1) * 4;
+    groundFrac += (groundTarget - groundFrac) * (1 - Math.exp(-dt * 2.2));
+    dy = groundFrac * H - G;
+    shakeA *= Math.exp(-dt * 5.5);
+    if (shakeA > 0.01) { shX = (Math.random() - 0.5) * 9 * shakeA; shY = (Math.random() - 0.5) * 7 * shakeA; } else shX = shY = 0;
+    // 掌柜闲时拨拨算盘、数数钱
+    if (keeper && (idleCount -= dt) < 0) { idleCount = 7 + Math.random() * 7; if (!keeper.acts.length) keeper.act("count"); }
     figs.forEach((f) => { if (f.dead) figs.delete(f); else f.update(dt); });
 
     const g = ctx;
-    g.setTransform(k, 0, 0, k, 0, dy * k);   // 世界坐标，底部对齐
-    drawSky(g); drawBeams(g); drawBirds(g); drawMountains(g); drawVillage(g);
+    g.setTransform(k, 0, 0, k, shX * k, (dy + shY) * k);   // 世界坐标
+    drawSky(g); drawBeams(g); drawBolt(g); drawBirds(g); drawMountains(g); drawVillage(g); drawFlies(g);
     figs.forEach((f) => { if (f.layer === "far") f.draw(g); });
     drawStreet(g); drawShopBack(g);
     figs.forEach((f) => { if (f.layer === "shop") f.draw(g); });
     drawShopFront(g);
     g.save(); g.globalCompositeOperation = "lighter"; drawLanterns(g, true); g.restore();
     drawLanterns(g, false);
-    [...figs].filter((f) => f.layer === "street").sort((a, b) => a.y - b.y).forEach((f) => f.draw(g));
+    streetFigs.length = 0;
+    figs.forEach((f) => { if (f.layer === "street") streetFigs.push(f); });
+    streetFigs.sort(byY);
+    for (const f of streetFigs) f.draw(g);
     drawCoins(g, dt);
+    mistBand(g, G + 4, 40, 16, env.mist * 0.3, -0.3);
+    drawBamboo(g);
     drawRain(g, dt); drawWillow(g); post(g);
     requestAnimationFrame(frame);
   }
@@ -1005,10 +1293,22 @@
       requestAnimationFrame(frame);
     },
     resize,
-    // kind: day / dusk / night / rain / sun ； p 为降雨概率（白天越大越阴）
+    // 取景：街面落在画面高度的 frac 处（底部面板之上）
+    setGround(frac, instant) { groundTarget = clamp(frac, 0.42, 0.8); if (instant) { groundFrac = groundTarget; dy = groundFrac * H - G; } },
+    // 屏幕坐标（clientX/Y）→ 世界坐标
+    toWorld(cx, cy) {
+      const r = cv.getBoundingClientRect();
+      return [((cx - r.left) / r.width) * W, ((cy - r.top) / r.height) * H - dy];
+    },
+    // 世界坐标 → 相对画布左上角的 CSS 像素
+    toScreen(wx, wy) {
+      const r = cv.getBoundingClientRect();
+      return [(wx / W) * r.width, ((wy + dy) / H) * r.height];
+    },
+    // kind: dawn / day / dusk / night / rain / sun ； p 为降雨概率（白天越大越阴）； opts.late 0..1 白天往傍晚推
     sky(kind, p = 0, opts = {}) {
       let t;
-      if (kind === "day") t = blend(ENV.day, ENV.overcast, clamp(p, 0, 1) * 0.9);
+      if (kind === "day") { t = blend(ENV.day, ENV.overcast, clamp(p, 0, 1) * 0.9); if (opts.late) t = blend(t, ENV.dusk, clamp(opts.late, 0, 1) * 0.32); }
       else if (kind === "sun") t = JSON.parse(JSON.stringify(ENV.day));
       else t = JSON.parse(JSON.stringify(ENV[kind]));
       t.rain = kind === "rain" ? (opts.rain || 1) : 0;
@@ -1018,7 +1318,16 @@
       envRate = opts.fast ? 6 : opts.rate || 1.4;
     },
     festival(on) { target.fest = on ? 1 : 0; },
-    flash() { flash = 1; },
+    flash() {
+      flash = 1; boltT = 0.35;
+      let x = 60 + Math.random() * 220, y = -dy - 10;
+      const yEnd = 300 + Math.random() * 60, n = bolt.length / 2;
+      for (let i = 0; i < n; i++) { bolt[i * 2] = x; bolt[i * 2 + 1] = y; x += (Math.random() - 0.5) * 34; y += (yEnd - (-dy - 10)) / (n - 1); }
+    },
+    shake(a = 1) { shakeA = Math.max(shakeA, a); },
+    splash(sc = 1) {
+      splats.push({ x: W * (0.3 + Math.random() * 0.4), y: H * (0.3 + Math.random() * 0.15), rot: Math.random() * TAU, sc: sc * (0.9 + Math.random() * 0.3), v: splats.length % 2, t: 0 });
+    },
     spawn(key, x, opts = {}) {
       const boss = LOOKS[key] && LOOKS[key].boss;
       const f = new Fig(key, Object.assign({ x, y: boss ? G + 10 : G, s: boss ? 0.9 : 0.86, dir: x < 200 ? 1 : -1 }, opts));
@@ -1030,20 +1339,26 @@
     stamp(onHit) {
       return keeper.act("stamp", { onHit: () => { sealFlash = 1; onHit && onHit(); } });
     },
+    count() { idleCount = 8; keeper.act("count"); keeper.emote("coin"); },
     coins(n, from, to, onEach) {
       const [x0, y0] = from, [x1, y1] = to;
       for (let i = 0; i < n; i++) coinsFx.push({ x0: x0 + (Math.random() - 0.5) * 14, y0: y0 + (Math.random() - 0.5) * 8, x1: x1 + (Math.random() - 0.5) * 10, y1,
         t: 0, delay: i * 0.07, dur: 0.6 + Math.random() * 0.15, arc: 40 + Math.random() * 25, p: Math.random() * 6, onLand: onEach });
     },
     coinStack(cash) { coinCount = clamp(Math.round(cash / 110), 0, 22); },
-    // 图鉴/分店用的剪影小像
-    portrait(key, w = 140, h = 190) {
+    // 图鉴/分店用的剪影小像；bust 为头肩特写（对话框头像）
+    portrait(key, w = 140, h = 190, bust) {
       const f = new Fig(key, { x: 0, y: 0, s: 1, dir: 1, rim: false });
       for (let i = 0; i < 30; i++) f.update(1 / 60);
       const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2;
       const g = c.getContext("2d");
-      const sc = (h * 2) / 200;
-      g.setTransform(sc, 0, 0, sc, w, h * 2 - 12 * sc);
+      if (bust) {
+        const sc = (h * 2) / 92, [hx, hy] = f.P.head;
+        g.setTransform(sc, 0, 0, sc, w - hx * sc, h * 2 * 0.5 - (hy + 8) * sc);
+      } else {
+        const sc = (h * 2) / 200;
+        g.setTransform(sc, 0, 0, sc, w, h * 2 - 12 * sc);
+      }
       f.shape(g, "#2b2a33", "#55535e");
       f.color(g);
       return c.toDataURL();

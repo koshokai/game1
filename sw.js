@@ -1,5 +1,5 @@
 // 离线缓存：装到手机上以后没网也能玩
-const CACHE = "qingyu-v4";
+const CACHE = "qingyu-v5";
 const FILES = ["./", "index.html", "style.css", "game.js", "sound.js", "scene.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

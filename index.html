@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#2b2a33">
+<meta name="theme-color" content="#16151b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="晴雨保险行">
 <meta name="description" content="开一家天气保险行，用概率给保单定价，撑过雨季。">
@@ -14,55 +14,71 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
+<svg class="defs" width="0" height="0" aria-hidden="true">
+  <filter id="brush" x="-5%" y="-10%" width="110%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="8" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<div id="app" data-mode="screen-start">
 
-  <!-- 舞台：插画场景 -->
+  <!-- 舞台：整屏水墨场景，所有界面浮在上面 -->
   <div id="stage">
     <canvas id="scene"></canvas>
-    <div class="hud" id="hud" hidden>
-      <div class="hud-cell"><small>金库</small><b id="hud-cash">1000</b></div>
-      <div class="hud-cell"><small>第 <span id="hud-day">1</span> / <span id="hud-days">15</span> 天</small><div class="history" id="history"></div></div>
-      <div class="hud-cell right"><small>目标</small><b id="hud-target">1400</b></div>
-      <div class="hud-btns">
-        <button class="icon-btn" id="btn-mute" aria-label="静音">♪</button>
-        <button class="icon-btn" id="btn-pause" aria-label="暂停">Ⅱ</button>
-      </div>
-    </div>
-    <div class="forecast" id="forecast-box" hidden>
-      <small>天气站 · 明日降雨概率</small>
-      <b id="forecast">40%</b>
-    </div>
-    <div class="say" id="say-cust" hidden></div>
-    <div class="say boss" id="say-boss" hidden></div>
-    <div class="title-plaque" id="plaque">
-      <div class="seal">雨</div>
-      <h1>晴雨保险行</h1>
-    </div>
   </div>
+
+  <div class="hud" id="hud" hidden>
+    <div class="hud-cell cash"><small class="seal-tag">金库</small><b id="hud-cash" class="brush-num">1000</b></div>
+    <div class="hud-cell mid"><small>第 <span id="hud-day">1</span> / <span id="hud-days">15</span> 天</small><div class="history" id="history"></div></div>
+    <div class="hud-cell right"><b id="hud-target" class="brush-num">1400</b><small class="seal-tag">目标</small></div>
+  </div>
+  <div class="hud-btns" id="hud-btns" hidden>
+    <button class="icon-btn" id="btn-mute" aria-label="静音">♪</button>
+    <button class="icon-btn" id="btn-pause" aria-label="暂停">Ⅱ</button>
+  </div>
+  <div class="forecast" id="forecast-box" hidden>
+    <small>天气站 · 明日降雨概率</small>
+    <b id="forecast" class="brush-num">40%</b>
+  </div>
+  <div class="say" id="say-cust" hidden><img class="say-face" alt=""><div class="say-text"></div></div>
+  <div class="say boss" id="say-boss" hidden><img class="say-face" alt=""><div class="say-text"></div></div>
+  <div class="title-plaque" id="plaque">
+    <h1>晴雨保险行</h1>
+    <div class="seal">雨</div>
+  </div>
+  <div id="fx" aria-hidden="true"></div>
 
   <!-- 开始 -->
   <section id="screen-start" class="screen active">
-    <p class="lead">村民怕下雨，你卖“下雨险”。价钱定低了，一场暴雨就能把金库赔空；定高了，没人肯买。</p>
-    <div class="ledger-card">
-      <div class="kv"><span>目标</span><b>撑过 <span id="start-days">15</span> 天雨季，金库从 1000 赚到 <span id="start-target">1400</span></b></div>
-      <div class="kv"><span>输</span><b>金库被赔空</b></div>
-      <div class="kv"><span>线索</span><b>天气站每天公布明日降雨概率</b></div>
-    </div>
-    <button class="btn primary big" id="btn-start">开 张 营 业</button>
-    <div class="row">
-      <button class="btn ghost" id="btn-dex-start">误区图鉴</button>
-      <button class="btn ghost" id="btn-branch-start" hidden>开分店</button>
+    <div class="sheet">
+      <p class="lead">村民怕下雨，你卖“下雨险”。价钱定低了，一场暴雨就能把金库赔空；定高了，没人肯买。</p>
+      <div class="ledger-card">
+        <div class="kv"><span>目标</span><b>撑过 <span id="start-days">15</span> 天雨季，金库从 1000 赚到 <span id="start-target">1400</span></b></div>
+        <div class="kv"><span>输</span><b>金库被赔空</b></div>
+        <div class="kv"><span>线索</span><b>天气站每天公布明日降雨概率</b></div>
+      </div>
+      <button class="btn primary big" id="btn-start">开 张 营 业</button>
+      <div class="row">
+        <button class="btn ghost" id="btn-dex-start">误区图鉴</button>
+        <button class="btn ghost" id="btn-branch-start" hidden>开分店</button>
+      </div>
     </div>
   </section>
 
   <!-- 柜台 -->
   <section id="screen-game" class="screen">
-    <div class="desk">
+    <div class="sheet desk">
+      <div class="policies" id="policies"></div>
       <div class="policy-head">
-        <div><small>下雨要赔</small><b id="payout">200</b></div>
-        <div class="premium-big"><small>你的报价</small><b id="premium-val">0</b></div>
+        <div class="payout"><small>下雨要赔</small><b id="payout" class="brush-num">200</b></div>
+        <div class="premium-big"><small>你的报价</small><b id="premium-val" class="brush-num">0</b></div>
       </div>
       <div class="slider-wrap">
+        <div class="abacus-fill" id="abacus-fill"></div>
         <input type="range" id="premium" min="0" max="200" step="1" value="0" aria-label="报价">
         <div class="ghost-mark" id="ghost-mark" hidden><span>期望赔付</span></div>
       </div>
@@ -73,15 +89,14 @@
       </div>
       <div class="row">
         <button class="btn ghost" id="btn-decline">拒 保</button>
-        <button class="btn primary" id="btn-quote">盖章报价</button>
+        <button class="btn primary stamp-btn" id="btn-quote">盖章报价</button>
       </div>
     </div>
-    <div class="policies" id="policies"></div>
   </section>
 
   <!-- 夜晚结算 -->
-  <section id="screen-night" class="overlay" hidden>
-    <div class="panel paper">
+  <section id="screen-night" class="overlay sheet-overlay" hidden>
+    <div class="sheet panel">
       <div class="panel-title" id="night-title">天黑了</div>
       <div id="night-ledger" class="ledger"></div>
       <div id="night-lesson" class="lesson" hidden></div>
@@ -91,45 +106,49 @@
 
   <!-- 结算 -->
   <section id="screen-end" class="screen">
-    <div class="panel-title big" id="end-title">撑过雨季</div>
-    <p id="end-sub" class="lead center"></p>
-    <div class="ledger-card">
-      <h3>平行雨季</h3>
-      <p class="small">同样的报价，让天气在 1000 个平行雨季里重新下一遍：</p>
-      <div class="multi" id="multi"></div>
-      <div class="hist" id="hist"></div>
-      <div class="hist-axis"><span>破产</span><span>0</span><span>1200</span><span>2400+</span></div>
-      <p class="small" id="luck"></p>
+    <div class="panel-title big headline" id="end-title">撑过雨季</div>
+    <div class="sheet tall">
+      <p id="end-sub" class="lead center"></p>
+      <div class="ledger-card">
+        <h3>平行雨季</h3>
+        <p class="small">同样的报价，让天气在 1000 个平行雨季里重新下一遍：</p>
+        <div class="multi" id="multi"></div>
+        <div class="hist" id="hist"></div>
+        <div class="hist-axis"><span>破产</span><span>0</span><span>1200</span><span>2400+</span></div>
+        <p class="small" id="luck"></p>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btn-again">再来一季</button>
+        <button class="btn ghost" id="btn-branch">开分店 · 教学徒</button>
+      </div>
+      <button class="btn ghost" id="btn-dex-end">误区图鉴</button>
     </div>
-    <div class="row">
-      <button class="btn primary" id="btn-again">再来一季</button>
-      <button class="btn ghost" id="btn-branch">开分店 · 教学徒</button>
-    </div>
-    <button class="btn ghost" id="btn-dex-end">误区图鉴</button>
   </section>
 
   <!-- 开分店 -->
   <section id="screen-branch" class="screen">
-    <div class="branch-head">
-      <img class="portrait" id="apprentice-art" alt="学徒">
-      <div>
-        <div class="panel-title">开分店 · 教学徒</div>
-        <p class="small">你不能天天守着分店。给学徒写一条定价规则，他会一字不差照做 30 天。在 300 个平行雨季里试跑：<b>破产率 ≤ 2%</b>、<b>平均赚 ≥ 600</b>，且规则里<b>没有多余的迷信</b>，才算教会。</p>
+    <div class="sheet tall">
+      <div class="branch-head">
+        <img class="portrait" id="apprentice-art" alt="学徒">
+        <div>
+          <div class="panel-title">开分店 · 教学徒</div>
+          <p class="small">你不能天天守着分店。给学徒写一条定价规则，他会一字不差照做 30 天。在 300 个平行雨季里试跑：<b>破产率 ≤ 2%</b>、<b>平均赚 ≥ 600</b>，且规则里<b>没有多余的迷信</b>，才算教会。</p>
+        </div>
       </div>
+      <div class="rule-card">
+        <div class="formula" id="formula"></div>
+        <label class="toggle"><input type="checkbox" id="r-p"> 乘以明天的降雨概率</label>
+        <label class="toggle"><input type="checkbox" id="r-P" checked> 乘以赔付金额</label>
+        <div class="margin-row">加价 <input type="range" id="r-m" min="0" max="100" step="5" value="0"> <b id="r-m-val">0%</b></div>
+        <label class="toggle"><input type="checkbox" id="r-cap"> 下雨总赔付会超过金库，就拒保</label>
+        <label class="toggle trap"><input type="checkbox" id="r-sun"> 连晴 3 天以上，报价翻倍</label>
+        <label class="toggle trap"><input type="checkbox" id="r-rain"> 连雨 3 天以上，报价减半</label>
+        <label class="toggle trap"><input type="checkbox" id="r-big"> 大单（赔付 ≥ 500）打三折抢生意</label>
+      </div>
+      <button class="btn primary big" id="btn-train">让学徒试跑</button>
+      <div class="ledger-card" id="train-result" hidden></div>
+      <button class="btn ghost" id="btn-branch-back">返回</button>
     </div>
-    <div class="rule-card">
-      <div class="formula" id="formula"></div>
-      <label class="toggle"><input type="checkbox" id="r-p"> 乘以明天的降雨概率</label>
-      <label class="toggle"><input type="checkbox" id="r-P" checked> 乘以赔付金额</label>
-      <div class="margin-row">加价 <input type="range" id="r-m" min="0" max="100" step="5" value="0"> <b id="r-m-val">0%</b></div>
-      <label class="toggle"><input type="checkbox" id="r-cap"> 下雨总赔付会超过金库，就拒保</label>
-      <label class="toggle trap"><input type="checkbox" id="r-sun"> 连晴 3 天以上，报价翻倍</label>
-      <label class="toggle trap"><input type="checkbox" id="r-rain"> 连雨 3 天以上，报价减半</label>
-      <label class="toggle trap"><input type="checkbox" id="r-big"> 大单（赔付 ≥ 500）打三折抢生意</label>
-    </div>
-    <button class="btn primary big" id="btn-train">让学徒试跑</button>
-    <div class="ledger-card" id="train-result" hidden></div>
-    <button class="btn ghost" id="btn-branch-back">返回</button>
   </section>
 
   <section id="screen-dex" class="overlay" hidden>
